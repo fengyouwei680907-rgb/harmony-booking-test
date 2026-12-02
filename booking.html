@@ -739,11 +739,10 @@
               btn.addEventListener("click", function () { selectDate(btn, day); });
               dateRow.appendChild(btn);
             });
-            /* 默认选中第一个可约的日期 */
+            /* 时间档默认隐藏：病人点了日期才加载显示，避免一打开就满屏时间 */
             var first = dateRow.querySelector(".date-chip:not(:disabled)");
             if (first) {
-              var d = state.days.find(function (x) { return x.date === first.dataset.iso; });
-              selectDate(first, d);
+              $("slot-note").textContent = "Choose a date above to see available times.";
             } else {
               $("slot-note").textContent = "This practitioner is not seeing patients at this location in the coming days. Please try another location or check back later.";
             }
