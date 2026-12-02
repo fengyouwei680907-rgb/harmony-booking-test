@@ -1,0 +1,747 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <meta name="color-scheme" content="light dark" />
+    <link rel="icon" href="data:," />
+    <title>在线预约 · Harmony TCM Wellness</title>
+    <style>
+      button, [role="button"], select, summary, input:not([type="checkbox"], [type="radio"]) { min-height: 2.25rem; }
+
+      :root {
+        --bg: #f6f4ef;
+        --surface: #ffffff;
+        --surface-2: #efeae0;
+        --ink: #22302b;
+        --ink-soft: #5a6a63;
+        --line: #ddd6c8;
+        --accent: #1f6f5c;
+        --accent-ink: #ffffff;
+        --accent-soft: #e2efe9;
+        --warn-bg: #fdf3e0;
+        --warn-ink: #7a5a12;
+        --danger: #b3402e;
+        --danger-bg: #fdecea;
+        --radius: 14px;
+        --shadow: 0 2px 14px rgba(34, 48, 43, .08);
+      }
+      @media (prefers-color-scheme: dark) {
+        :root {
+          --bg: #141a17;
+          --surface: #1e2622;
+          --surface-2: #262f2a;
+          --ink: #e8ece9;
+          --ink-soft: #a7b3ac;
+          --line: #39443e;
+          --accent: #4cb696;
+          --accent-ink: #0e1a15;
+          --accent-soft: #23352d;
+          --warn-bg: #3a2f16;
+          --warn-ink: #e8c97a;
+          --danger: #e07a63;
+          --danger-bg: #3a201b;
+          --shadow: 0 2px 14px rgba(0,0,0,.35);
+        }
+      }
+      * { box-sizing: border-box; }
+      body {
+        margin: 0;
+        background: var(--bg);
+        color: var(--ink);
+        font-family: "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", "Noto Sans SC", system-ui, sans-serif;
+        line-height: 1.55;
+        -webkit-font-smoothing: antialiased;
+      }
+      .wrap { max-width: 880px; margin: 0 auto; padding: 20px 16px 64px; }
+
+      /* ---------- header ---------- */
+      .brand { text-align: center; padding: 18px 0 6px; }
+      .brand .cn { font-size: 15px; letter-spacing: .35em; color: var(--ink-soft); }
+      .brand h1 { margin: 4px 0 2px; font-size: 30px; font-weight: 700; letter-spacing: .02em; }
+      .brand .en { font-size: 13px; color: var(--ink-soft); letter-spacing: .08em; }
+      .brand .sub { margin-top: 10px; font-size: 14px; color: var(--ink-soft); }
+      .brand .sub b { color: var(--accent); font-weight: 600; }
+
+      .err-banner {
+        margin: 18px auto 0; max-width: 640px;
+        background: var(--danger-bg); color: var(--danger);
+        border: 1px solid var(--line); border-radius: var(--radius);
+        padding: 10px 14px; font-size: 14px; text-align: center;
+        display: none;
+      }
+      .err-banner.show { display: block; }
+
+      /* ---------- cards & steps ---------- */
+      .card {
+        background: var(--surface); border: 1px solid var(--line);
+        border-radius: var(--radius); box-shadow: var(--shadow);
+        padding: 20px; margin-bottom: 16px;
+      }
+      .step-head { display: flex; align-items: baseline; gap: 10px; margin-bottom: 14px; }
+      .step-num {
+        flex: none; width: 26px; height: 26px; border-radius: 50%;
+        background: var(--accent); color: var(--accent-ink);
+        display: inline-flex; align-items: center; justify-content: center;
+        font-size: 14px; font-weight: 700; transform: translateY(4px);
+      }
+      .step-head h2 { margin: 0; font-size: 18px; }
+      .step-head .hint { margin-left: auto; font-size: 13px; color: var(--ink-soft); }
+
+      .choice-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+      @media (max-width: 560px) { .choice-grid { grid-template-columns: 1fr; } }
+      .choice {
+        text-align: left; border: 1.5px solid var(--line); background: var(--surface);
+        border-radius: var(--radius); padding: 14px 16px; cursor: pointer; color: var(--ink);
+        font: inherit; width: 100%;
+      }
+      .choice .t { font-size: 16.5px; font-weight: 700; display: block; }
+      .choice .d { font-size: 13.5px; color: var(--ink-soft); display: block; margin-top: 2px; }
+      .choice[aria-pressed="true"] { border-color: var(--accent); background: var(--accent-soft); }
+
+      /* dates */
+      .date-row { display: flex; flex-wrap: wrap; gap: 8px; padding-bottom: 2px; }
+      .date-chip {
+        flex: none; width: 64px; padding: 8px 0 6px; text-align: center;
+        border: 1.5px solid var(--line); border-radius: 10px; background: var(--surface);
+        color: var(--ink); cursor: pointer; font: inherit;
+      }
+      .date-chip .wd { font-size: 12px; color: var(--ink-soft); display: block; }
+      .date-chip .dm { font-size: 18px; font-weight: 700; display: block; line-height: 1.25; }
+      .date-chip .mo { font-size: 11.5px; color: var(--ink-soft); display: block; }
+      .date-chip[aria-pressed="true"] { border-color: var(--accent); background: var(--accent-soft); }
+      .date-chip:disabled { opacity: .38; cursor: not-allowed; }
+
+      /* slots */
+      .slot-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(96px, 1fr)); gap: 8px; margin-top: 14px; }
+      .slot {
+        padding: 9px 4px; border: 1.5px solid var(--line); border-radius: 10px;
+        background: var(--surface); color: var(--ink); cursor: pointer; font: inherit;
+        font-size: 15px; font-weight: 600; text-align: center;
+      }
+      .slot[aria-pressed="true"] { border-color: var(--accent); background: var(--accent); color: var(--accent-ink); }
+      .slot:disabled { background: var(--surface-2); color: var(--ink-soft); text-decoration: line-through; cursor: not-allowed; font-weight: 400; }
+      .slot-note { font-size: 13px; color: var(--ink-soft); margin-top: 10px; }
+      .loading-note { font-size: 13.5px; color: var(--ink-soft); margin: 6px 0 0; }
+
+      /* form */
+      .field { margin-bottom: 14px; }
+      .field label { display: block; font-size: 14px; font-weight: 600; margin-bottom: 5px; }
+      .field label .opt { font-weight: 400; color: var(--ink-soft); font-size: 12.5px; }
+      .field input, .field textarea, .field select {
+        width: 100%; padding: 10px 12px; border: 1.5px solid var(--line);
+        border-radius: 10px; background: var(--surface); color: var(--ink);
+        font: inherit; font-size: 15.5px;
+      }
+      .field textarea { min-height: 76px; resize: vertical; }
+      .field input:focus, .field textarea:focus, .choice:focus-visible, .slot:focus-visible, .date-chip:focus-visible {
+        outline: 2px solid var(--accent); outline-offset: 2px;
+      }
+      .two-col { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+      @media (max-width: 560px) { .two-col { grid-template-columns: 1fr; } }
+      .err { color: var(--danger); font-size: 13.5px; margin-top: 4px; display: none; }
+      .err.show { display: block; }
+
+      .submit-btn {
+        width: 100%; padding: 14px; border: none; border-radius: var(--radius);
+        background: var(--accent); color: var(--accent-ink);
+        font-size: 17px; font-weight: 700; cursor: pointer; min-height: 52px;
+      }
+      .submit-btn:disabled { opacity: .45; cursor: not-allowed; }
+      .summary-line { font-size: 14.5px; text-align: center; color: var(--ink-soft); margin: 0 0 12px; }
+      .summary-line b { color: var(--ink); }
+
+      /* confirmation */
+      .confirm { display: none; }
+      .confirm.show { display: block; }
+      .confirm .ok-badge {
+        display: inline-flex; align-items: center; gap: 8px;
+        background: var(--accent-soft); color: var(--accent);
+        border-radius: 999px; padding: 6px 14px; font-weight: 700; font-size: 15px;
+      }
+      .confirm h2 { margin: 14px 0 6px; font-size: 22px; }
+      .detail-table { width: 100%; border-collapse: collapse; margin: 12px 0; font-size: 15px; }
+      .detail-table th { text-align: left; color: var(--ink-soft); font-weight: 500; padding: 7px 10px 7px 0; width: 96px; vertical-align: top; }
+      .detail-table td { padding: 7px 0; font-weight: 600; word-break: break-word; }
+      .mail-preview {
+        background: var(--surface-2); border: 1px solid var(--line); border-radius: 10px;
+        padding: 14px 16px; font-size: 14px; margin-top: 10px; white-space: pre-wrap; word-break: break-word;
+      }
+      .mail-preview .mh { font-weight: 700; margin-bottom: 6px; }
+      .flow-list { margin: 8px 0 0; padding-left: 20px; font-size: 14.5px; }
+      .flow-list li { margin-bottom: 6px; }
+      .ghost-btn {
+        padding: 10px 18px; border-radius: 999px; border: 1.5px solid var(--accent);
+        background: transparent; color: var(--accent); font-weight: 700; cursor: pointer; font-size: 15px;
+      }
+
+      footer { text-align: center; color: var(--ink-soft); font-size: 13px; margin-top: 30px; }
+      .hidden { display: none !important; }
+    </style>
+  </head>
+  <body>
+    <div class="wrap">
+
+      <header class="brand">
+        <div class="cn">有 为 医 馆</div>
+        <h1>Harmony TCM Wellness</h1>
+        <div class="en">YOUWEI FENG ACUPUNCTURE &amp; TCM CLINIC</div>
+        <p class="sub">在线预约 · 针灸与中医调理<br />Book online — acupuncture &amp; TCM care</p>
+        <div class="err-banner" id="err-banner" role="alert"></div>
+      </header>
+
+      <div id="booking-flow">
+        <!-- 步骤 1：选医生（只有一位启用医生时由 JS 隐藏并自动选他） -->
+        <div class="card" id="step-doctor">
+          <div class="step-head"><span class="step-num"></span><h2>选医生 · Practitioner</h2></div>
+          <div class="choice-grid" id="doctor-grid"></div>
+          <p class="loading-note" id="doctor-note">正在加载医生列表…</p>
+        </div>
+
+        <div class="card" id="step-clinic">
+          <div class="step-head"><span class="step-num"></span><h2>选诊所 · Location</h2></div>
+          <div class="choice-grid" id="loc-grid"></div>
+          <p class="loading-note" id="loc-note">正在加载诊所…</p>
+        </div>
+
+        <div class="card" id="step-type">
+          <div class="step-head"><span class="step-num"></span><h2>选类型 · Visit type</h2></div>
+          <div class="choice-grid" id="type-grid"></div>
+        </div>
+
+        <div class="card" id="step-datetime">
+          <div class="step-head"><span class="step-num"></span><h2>选日期和时间 · Date &amp; time</h2><span class="hint">灰色为已约满</span></div>
+          <div class="date-row" id="date-row" aria-label="选择日期"></div>
+          <div class="slot-grid" id="slot-grid" aria-label="选择时间"></div>
+          <p class="slot-note" id="slot-note"></p>
+        </div>
+
+        <div class="card" id="step-form">
+          <div class="step-head"><span class="step-num"></span><h2>填资料 · Your details</h2></div>
+          <form id="book-form" novalidate>
+            <div class="two-col">
+              <div class="field">
+                <label for="f-name">姓名 Name *</label>
+                <input id="f-name" type="text" autocomplete="name" placeholder="e.g. Jane Smith" />
+                <div class="err" id="e-name">请填写姓名</div>
+              </div>
+              <div class="field">
+                <label for="f-phone">电话 Phone *</label>
+                <input id="f-phone" type="tel" autocomplete="tel" placeholder="519-555-0123" />
+                <div class="err" id="e-phone">请填写电话，提醒短信发到这里</div>
+              </div>
+            </div>
+            <div class="field">
+              <label for="f-email">邮箱 Email *</label>
+              <input id="f-email" type="email" autocomplete="email" placeholder="you@example.com" />
+              <div class="err" id="e-email">请填写有效邮箱，确认信和提醒发到这里</div>
+            </div>
+            <div class="field">
+              <label for="f-complaint">主要不适 <span class="opt">简单写一句即可，如：腰痛三周、失眠</span></label>
+              <textarea id="f-complaint" placeholder="What brings you in?"></textarea>
+            </div>
+            <p class="summary-line" id="summary-line">请先在上面选好日期和时间</p>
+            <button type="submit" class="submit-btn" id="submit-btn" disabled>确认预约 Confirm booking</button>
+          </form>
+        </div>
+      </div>
+
+      <!-- confirmation -->
+      <div class="card confirm" id="confirm-card" aria-live="polite">
+        <span class="ok-badge">✓ 预约完成</span>
+        <h2 id="confirm-title"></h2>
+        <table class="detail-table"><tbody id="confirm-rows"></tbody></table>
+        <p style="font-size:14.5px;">需要改期或取消？点这里：<a id="manage-link" href="#" target="_blank" rel="noopener">管理我的预约</a><br />
+        <span style="color:var(--ink-soft);font-size:13px;">Manage or cancel your booking at the link above. 也可以打电话给诊所。</span></p>
+
+        <h3 style="margin:18px 0 4px;font-size:16px;">约好之后，系统自动做这几件事：</h3>
+        <ol class="flow-list">
+          <li><b>立刻</b>给您发确认邮件，同时通知诊所；</li>
+          <li><b>立刻</b>把这次预约写进诊所的日历；</li>
+          <li><b>提前 24 小时</b>自动发提醒邮件；<b>提前 2 小时</b>再发一条短信提醒；</li>
+          <li>点确认邮件里的链接就能改期或取消，不用打电话。</li>
+        </ol>
+
+        <h3 style="margin:18px 0 4px;font-size:16px;">您收到的确认邮件</h3>
+        <div class="mail-preview" id="mail-patient"></div>
+
+        <h3 style="margin:18px 0 4px;font-size:16px;">诊所收到的通知邮件</h3>
+        <div class="mail-preview" id="mail-clinic"></div>
+
+        <p style="margin-top:18px;">
+          <button type="button" class="ghost-btn" id="again-btn">再约一个</button>
+        </p>
+      </div>
+
+      <footer>
+        Harmony TCM Wellness · London: 279 Wharncliffe Rd N #220 · Goderich: 62A West St<br />
+        收费与保险直付请到店办理，不走在线预约。
+      </footer>
+    </div>
+
+    <script>
+      (function () {
+        "use strict";
+
+        /* 部署时把下面换成 Web app 的真实 URL */
+        var BACKEND_URL = "https://script.google.com/macros/s/AKfycbxiPF62d6hK5-AaR4V6MIplkgeOIGWd7mfRoe1Po_zZndhgjKqMMliJACjB7sVa7cqPCQ/exec";
+
+        /* 诊所展示信息（公开地址；可约诊所名单以后端 config 为准） */
+        var CLINIC_INFO = {
+          London:   { label: "伦敦 London",   addr: "279 Wharncliffe Rd N, Unit 220, London" },
+          Goderich: { label: "Goderich",     addr: "62A West St, Goderich" }
+        };
+        var WD = ["周日", "周一", "周二", "周三", "周四", "周五", "周六"];
+
+        var state = {
+          config: null,
+          doctors: [],          // 启用医生 [{name, enabled, order, clinics:["London", ...]}]
+          settings: { initialMinutes: 60, followupMinutes: 45 },
+          clinics: [],          // 该医生有出诊日的诊所
+          doctor: null, clinic: null, type: "initial",
+          days: [],             // dates 接口返回 [{date, weekday, closed}]
+          dateISO: null, dateLabel: "",
+          slot: null
+        };
+
+        var $ = function (id) { return document.getElementById(id); };
+
+        /* ---------- helpers ---------- */
+        function todayToronto() {
+          return new Intl.DateTimeFormat("en-CA", {
+            timeZone: "America/Toronto", year: "numeric", month: "2-digit", day: "2-digit"
+          }).format(new Date());
+        }
+        function addMinutes(hhmm, mins) {
+          var p = hhmm.split(":");
+          var t = (+p[0]) * 60 + (+p[1]) + mins;
+          return String(Math.floor(t / 60)).padStart(2, "0") + ":" + String(t % 60).padStart(2, "0");
+        }
+        function showError(msg) {
+          var b = $("err-banner");
+          b.textContent = msg;
+          b.classList.add("show");
+        }
+        function hideError() { $("err-banner").classList.remove("show"); }
+
+        function apiGet(action, params) {
+          var q = Object.keys(params || {}).map(function (k) {
+            return encodeURIComponent(k) + "=" + encodeURIComponent(params[k]);
+          }).join("&");
+          return fetch(BACKEND_URL + "?action=" + action + (q ? "&" + q : ""))
+            .then(function (r) { return r.json(); });
+        }
+        function apiPost(body) {
+          /* text/plain 避免 Apps Script Web app 的 CORS 预检 */
+          return fetch(BACKEND_URL, {
+            method: "POST",
+            headers: { "Content-Type": "text/plain;charset=utf-8" },
+            body: JSON.stringify(body)
+          }).then(function (r) { return r.json(); });
+        }
+
+        /* 步骤号：按可见的卡片顺序重排（医生一步隐藏时后面的号自动前移） */
+        function renumberSteps() {
+          var n = 0;
+          document.querySelectorAll("#booking-flow .card").forEach(function (card) {
+            if (card.classList.contains("hidden")) return;
+            n++;
+            var num = card.querySelector(".step-num");
+            if (num) num.textContent = n;
+          });
+        }
+
+        /* ---------- init: config ---------- */
+        function init() {
+          if (!BACKEND_URL || BACKEND_URL.indexOf("___") >= 0) {
+            showError("预约系统正在准备中，请稍后再试，或直接电话联系诊所。");
+            return;
+          }
+          apiGet("config").then(function (res) {
+            if (!res || res.ok !== true) {
+              showError("加载失败：" + (res && res.error ? res.error : "系统暂时没有回应，请稍后再试。"));
+              return;
+            }
+            state.config = res;
+            state.doctors = (res.doctors || []).filter(function (d) { return d.enabled !== false; });
+            state.settings = Object.assign(
+              { initialMinutes: 60, followupMinutes: 45 }, res.settings || {});
+            renderTypes();
+            renderDoctors();
+          }).catch(function () {
+            showError("网络异常，请检查网络后刷新重试。");
+          });
+        }
+
+        /* ---------- step 1: doctor ---------- */
+        function renderDoctors() {
+          var grid = $("doctor-grid");
+          var note = $("doctor-note");
+          grid.innerHTML = "";
+          if (state.doctors.length === 0) {
+            note.textContent = "目前没有可预约的医生，请电话联系诊所。";
+            return;
+          }
+          if (state.doctors.length === 1) {
+            /* 只有一位启用医生：这一步整个隐藏，自动选他 */
+            state.doctor = state.doctors[0].name;
+            $("step-doctor").classList.add("hidden");
+            renumberSteps();
+            loadClinicsForDoctor();
+            return;
+          }
+          note.textContent = "";
+          state.doctors.forEach(function (d) {
+            var b = document.createElement("button");
+            b.type = "button";
+            b.className = "choice";
+            b.setAttribute("aria-pressed", "false");
+            b.dataset.doctor = d.name;
+            b.innerHTML = '<span class="t"></span><span class="d">针灸师 · Acupuncturist</span>';
+            b.querySelector(".t").textContent = d.name;
+            b.addEventListener("click", function () {
+              grid.querySelectorAll(".choice").forEach(function (c) { c.setAttribute("aria-pressed", "false"); });
+              b.setAttribute("aria-pressed", "true");
+              if (state.doctor !== d.name) {
+                state.doctor = d.name;
+                state.clinic = null; state.dateISO = null; state.slot = null;
+                loadClinicsForDoctor();
+              }
+            });
+            grid.appendChild(b);
+          });
+          /* 默认选中排序第一位 */
+          var first = grid.querySelector(".choice");
+          if (first) first.click();
+        }
+
+        /* ---------- step: clinic（只显示该医生有出诊日的诊所） ---------- */
+        function loadClinicsForDoctor() {
+          /*
+           * v2：config 直接返回每位医生的 clinics（营业时间里他至少有一天
+           * 不休息的诊所），直接用它过滤，不再逐店调 dates 探测。
+           * 老后端若没给 clinics 字段，退化为全部诊所（fail-open）。
+           */
+          var doctorObj = null;
+          state.doctors.forEach(function (d) { if (d.name === state.doctor) doctorObj = d; });
+          var open = (doctorObj && Array.isArray(doctorObj.clinics) && doctorObj.clinics.length)
+            ? doctorObj.clinics.slice()
+            : (state.config.clinics || []).slice();
+          var note = $("loc-note");
+          var grid = $("loc-grid");
+          grid.innerHTML = "";
+          state.clinics = open;
+          if (open.length === 0) {
+            note.textContent = "目前没有可预约的诊所，请电话联系诊所。";
+            return;
+          }
+          note.textContent = "";
+          open.forEach(function (clinic) {
+            var info = CLINIC_INFO[clinic] || { label: clinic, addr: "" };
+            var b = document.createElement("button");
+            b.type = "button";
+            b.className = "choice";
+            b.setAttribute("aria-pressed", "false");
+            b.dataset.clinic = clinic;
+            b.innerHTML = '<span class="t"></span><span class="d"></span>';
+            b.querySelector(".t").textContent = info.label;
+            b.querySelector(".d").textContent = info.addr;
+            b.addEventListener("click", function () {
+              grid.querySelectorAll(".choice").forEach(function (c) { c.setAttribute("aria-pressed", "false"); });
+              b.setAttribute("aria-pressed", "true");
+              if (state.clinic !== clinic) {
+                state.clinic = clinic;
+                state.dateISO = null; state.slot = null;
+                loadDates();
+              }
+            });
+            grid.appendChild(b);
+          });
+          /* 默认选中第一家店 */
+          var first = grid.querySelector(".choice");
+          if (first) first.click();
+        }
+
+        /* ---------- step: type（时长从 config.settings 来） ---------- */
+        function renderTypes() {
+          var grid = $("type-grid");
+          grid.innerHTML = "";
+          var types = [
+            { key: "initial", name: "初诊 First visit", desc: "约 " + state.settings.initialMinutes + " 分钟 · 含问诊与体质评估" },
+            { key: "follow",  name: "复诊 Follow-up",   desc: "约 " + state.settings.followupMinutes + " 分钟" }
+          ];
+          types.forEach(function (t) {
+            var b = document.createElement("button");
+            b.type = "button";
+            b.className = "choice";
+            b.setAttribute("aria-pressed", String(t.key === state.type));
+            b.dataset.type = t.key;
+            b.innerHTML = '<span class="t"></span><span class="d"></span>';
+            b.querySelector(".t").textContent = t.name;
+            b.querySelector(".d").textContent = t.desc;
+            b.addEventListener("click", function () {
+              grid.querySelectorAll(".choice").forEach(function (c) { c.setAttribute("aria-pressed", "false"); });
+              b.setAttribute("aria-pressed", "true");
+              if (state.type !== t.key) {
+                state.type = t.key;
+                state.slot = null;
+                if (state.dateISO) loadSlots();
+                updateSummary();
+              }
+            });
+            grid.appendChild(b);
+          });
+        }
+        function typeMinutes() {
+          return state.type === "initial" ? state.settings.initialMinutes : state.settings.followupMinutes;
+        }
+        function typeName() {
+          return state.type === "initial" ? "初诊 First visit" : "复诊 Follow-up";
+        }
+
+        /* ---------- step: dates ---------- */
+        var dateRow = $("date-row");
+        function loadDates() {
+          dateRow.innerHTML = "";
+          $("slot-grid").innerHTML = "";
+          $("slot-note").textContent = "";
+          state.days = [];
+          apiGet("dates", { doctor: state.doctor, clinic: state.clinic }).then(function (res) {
+            if (!res || res.ok !== true) {
+              showError("加载日期失败：" + (res && res.error ? res.error : "请稍后再试。"));
+              return;
+            }
+            state.days = res.days || [];
+            var today = todayToronto();
+            state.days.forEach(function (day) {
+              var parts = day.date.split("-");
+              var btn = document.createElement("button");
+              btn.type = "button";
+              btn.className = "date-chip";
+              btn.setAttribute("aria-pressed", "false");
+              btn.dataset.iso = day.date;
+              btn.innerHTML = '<span class="wd">' + (day.date === today ? "今天" : (day.weekday || "")) + '</span>' +
+                              '<span class="dm">' + (+parts[2]) + '</span>' +
+                              '<span class="mo">' + (+parts[1]) + '月</span>';
+              if (day.closed) { btn.disabled = true; btn.title = "这天休息"; }
+              btn.addEventListener("click", function () { selectDate(btn, day); });
+              dateRow.appendChild(btn);
+            });
+            /* 默认选中第一个可约的日期 */
+            var first = dateRow.querySelector(".date-chip:not(:disabled)");
+            if (first) {
+              var d = state.days.find(function (x) { return x.date === first.dataset.iso; });
+              selectDate(first, d);
+            } else {
+              $("slot-note").textContent = "未来这些天这位医生在这家诊所都不出诊，请换一家诊所或稍后再看。";
+            }
+          }).catch(function () {
+            showError("网络异常，日期没能加载出来，请刷新重试。");
+          });
+        }
+        function selectDate(btn, day) {
+          dateRow.querySelectorAll(".date-chip").forEach(function (c) { c.setAttribute("aria-pressed", "false"); });
+          btn.setAttribute("aria-pressed", "true");
+          state.dateISO = day.date;
+          var parts = day.date.split("-");
+          state.dateLabel = (+parts[1]) + "月" + (+parts[2]) + "日 " + (day.weekday || "");
+          state.slot = null;
+          loadSlots();
+          updateSummary();
+        }
+
+        /* ---------- step: slots ---------- */
+        var slotGrid = $("slot-grid");
+        var slotNote = $("slot-note");
+        function loadSlots() {
+          slotGrid.innerHTML = "";
+          slotNote.textContent = "正在查可约时间…";
+          apiGet("slots", {
+            doctor: state.doctor, clinic: state.clinic, type: state.type, date: state.dateISO
+          }).then(function (res) {
+            slotGrid.innerHTML = "";
+            if (!res || res.ok !== true) {
+              slotNote.textContent = "";
+              showError("加载时段失败：" + (res && res.error ? res.error : "请稍后再试。"));
+              return;
+            }
+            hideError();
+            if (res.closed) {
+              slotNote.textContent = "这天休息，不可预约。";
+              return;
+            }
+            var slots = res.slots || [];
+            if (slots.length === 0) {
+              slotNote.textContent = "这天已经约满了，请换一天。";
+              return;
+            }
+            /* v2 slots：[{time, available}]，available=false 的灰掉、不可点 */
+            var anyAvailable = false;
+            slots.forEach(function (s) {
+              var t = (typeof s === "string") ? s : s.time;
+              var available = (typeof s === "string") ? true : s.available !== false;
+              if (available) anyAvailable = true;
+              var b = document.createElement("button");
+              b.type = "button";
+              b.className = "slot";
+              b.textContent = t;
+              b.setAttribute("aria-pressed", "false");
+              if (!available) { b.disabled = true; b.title = "已被约"; }
+              b.addEventListener("click", function () {
+                slotGrid.querySelectorAll(".slot").forEach(function (s2) { s2.setAttribute("aria-pressed", "false"); });
+                b.setAttribute("aria-pressed", "true");
+                state.slot = t;
+                updateSummary();
+              });
+              slotGrid.appendChild(b);
+            });
+            var info = CLINIC_INFO[state.clinic] || { label: state.clinic };
+            slotNote.textContent = info.label + " · " + state.dateLabel + " — " + typeName() + "约 " + typeMinutes() + " 分钟。" +
+              (anyAvailable ? "灰色为已约满。" : "这天已经约满了，请换一天。");
+          }).catch(function () {
+            slotGrid.innerHTML = "";
+            slotNote.textContent = "";
+            showError("网络异常，时段没能加载出来，请刷新重试。");
+          });
+        }
+
+        /* ---------- summary + submit state ---------- */
+        var summary = $("summary-line");
+        var submitBtn = $("submit-btn");
+        function updateSummary() {
+          if (state.dateISO && state.slot) {
+            var info = CLINIC_INFO[state.clinic] || { label: state.clinic };
+            summary.innerHTML = "已选：<b>" + state.doctor + "</b> · <b>" + info.label + "</b> · <b>" +
+              typeName() + "</b> · <b>" + state.dateLabel + " " + state.slot + "</b>";
+            submitBtn.disabled = false;
+          } else {
+            summary.textContent = "请先在上面选好日期和时间";
+            submitBtn.disabled = true;
+          }
+        }
+
+        /* ---------- submit: POST book ---------- */
+        var form = $("book-form");
+        form.addEventListener("submit", function (ev) {
+          ev.preventDefault();
+          hideError();
+          var name = $("f-name").value.trim();
+          var phone = $("f-phone").value.trim();
+          var email = $("f-email").value.trim();
+          var complaint = $("f-complaint").value.trim();
+          var ok = true;
+          function check(errId, valid) {
+            $(errId).classList.toggle("show", !valid);
+            if (!valid) ok = false;
+          }
+          check("e-name", name.length > 0);
+          check("e-phone", phone.replace(/\D/g, "").length >= 7);
+          check("e-email", /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email));
+          if (!ok || !state.slot) return;
+
+          submitBtn.disabled = true;
+          submitBtn.textContent = "正在确认…";
+          apiPost({
+            action: "book",
+            doctor: state.doctor, clinic: state.clinic, type: state.type,
+            date: state.dateISO, start: state.slot,
+            name: name, phone: phone, email: email, complaint: complaint
+          }).then(function (res) {
+            submitBtn.disabled = false;
+            submitBtn.textContent = "确认预约 Confirm booking";
+            if (!res || res.ok !== true) {
+              var err = res && res.error ? res.error : "预约失败，请稍后再试。";
+              if (err === "slot_taken") {
+                showError("这个时段刚刚被别人约走了，请重新选一个时间。");
+                state.slot = null;
+                loadSlots();
+                updateSummary();
+              } else {
+                showError("预约失败：" + err);
+              }
+              return;
+            }
+            showConfirmation(res, { name: name, phone: phone, email: email, complaint: complaint });
+          }).catch(function () {
+            submitBtn.disabled = false;
+            submitBtn.textContent = "确认预约 Confirm booking";
+            showError("网络异常，预约没有提交成功，请再试一次。");
+          });
+        });
+
+        /* ---------- confirmation ---------- */
+        function showConfirmation(res, patient) {
+          $("booking-flow").classList.add("hidden");
+          var cc = $("confirm-card");
+          cc.classList.add("show");
+          var info = CLINIC_INFO[state.clinic] || { label: state.clinic, addr: "" };
+          var end = addMinutes(state.slot, typeMinutes());
+          $("confirm-title").textContent = patient.name + "，你的预约已经记下了";
+          var rows = [
+            ["医生", state.doctor],
+            ["诊所", info.label],
+            ["地址", info.addr],
+            ["类型", typeName() + "（约 " + typeMinutes() + " 分钟）"],
+            ["时间", state.dateLabel + " " + state.slot + " – " + end],
+            ["确认发至", patient.email]
+          ];
+          var tbody = $("confirm-rows");
+          tbody.innerHTML = "";
+          rows.forEach(function (r) {
+            var tr = document.createElement("tr");
+            var th = document.createElement("th"); th.textContent = r[0];
+            var td = document.createElement("td"); td.textContent = r[1];
+            tr.appendChild(th); tr.appendChild(td);
+            tbody.appendChild(tr);
+          });
+
+          var manageUrl = res.manageUrl || "";
+          var link = $("manage-link");
+          if (manageUrl) {
+            link.href = manageUrl;
+            link.textContent = "管理我的预约（改期 / 取消）";
+          } else {
+            link.removeAttribute("href");
+            link.textContent = "管理链接将随确认邮件发到您的邮箱";
+          }
+
+          $("mail-patient").textContent =
+            "主题：预约确认 — " + state.dateLabel + " " + state.slot + "\n\n" +
+            "Hi " + patient.name + ",\n\n" +
+            "Your appointment is confirmed:\n" +
+            "• " + typeName() + " with " + state.doctor + " at Harmony TCM Wellness (" + info.label + ")\n" +
+            "• " + info.addr + "\n" +
+            "• " + state.dateLabel + " " + state.slot + " – " + end + "\n\n" +
+            "Please arrive a few minutes early for your first visit.\n" +
+            "Need to change or cancel? " + (manageUrl ? manageUrl : "Use the link in this email.") + "\n\n" +
+            "— Youwei Feng Acupuncture & TCM Clinic";
+
+          $("mail-clinic").textContent =
+            "主题：新预约 — " + patient.name + " · " + state.dateLabel + " " + state.slot + "\n\n" +
+            "病人：" + patient.name + "（" + typeName() + "）\n" +
+            "医生：" + state.doctor + "\n" +
+            "诊所：" + info.label + "\n" +
+            "时间：" + state.dateLabel + " " + state.slot + " – " + end + "\n" +
+            "电话：" + patient.phone + "　邮箱：" + patient.email + "\n" +
+            "主诉：" + (patient.complaint || "（未填）");
+
+          cc.scrollIntoView({ behavior: "smooth", block: "start" });
+        }
+
+        $("again-btn").addEventListener("click", function () {
+          $("confirm-card").classList.remove("show");
+          $("booking-flow").classList.remove("hidden");
+          form.reset();
+          state.slot = null;
+          hideError();
+          if (state.dateISO) loadSlots();
+          updateSummary();
+          window.scrollTo({ top: 0, behavior: "smooth" });
+        });
+
+        renumberSteps();
+        init();
+      })();
+    </script>
+  </body>
+</html>

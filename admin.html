@@ -1,0 +1,688 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <meta name="color-scheme" content="light dark" />
+    <link rel="icon" href="data:," />
+    <title>诊所后台 · Harmony TCM Wellness</title>
+    <style>
+      button, [role="button"], select, summary, input:not([type="checkbox"], [type="radio"]) { min-height: 2.25rem; }
+
+      :root {
+        --bg: #f6f4ef;
+        --surface: #ffffff;
+        --surface-2: #efeae0;
+        --ink: #22302b;
+        --ink-soft: #5a6a63;
+        --line: #ddd6c8;
+        --accent: #1f6f5c;
+        --accent-ink: #ffffff;
+        --accent-soft: #e2efe9;
+        --warn-bg: #fdf3e0;
+        --warn-ink: #7a5a12;
+        --danger: #b3402e;
+        --danger-bg: #fdecea;
+        --radius: 14px;
+        --shadow: 0 2px 14px rgba(34, 48, 43, .08);
+      }
+      @media (prefers-color-scheme: dark) {
+        :root {
+          --bg: #141a17;
+          --surface: #1e2622;
+          --surface-2: #262f2a;
+          --ink: #e8ece9;
+          --ink-soft: #a7b3ac;
+          --line: #39443e;
+          --accent: #4cb696;
+          --accent-ink: #0e1a15;
+          --accent-soft: #23352d;
+          --warn-bg: #3a2f16;
+          --warn-ink: #e8c97a;
+          --danger: #e07a63;
+          --danger-bg: #3a201b;
+          --shadow: 0 2px 14px rgba(0,0,0,.35);
+        }
+      }
+      * { box-sizing: border-box; }
+      body {
+        margin: 0;
+        background: var(--bg);
+        color: var(--ink);
+        font-family: "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", "Noto Sans SC", system-ui, sans-serif;
+        line-height: 1.55;
+        -webkit-font-smoothing: antialiased;
+      }
+      .wrap { max-width: 880px; margin: 0 auto; padding: 20px 16px 64px; }
+
+      .brand { text-align: center; padding: 18px 0 6px; }
+      .brand .cn { font-size: 15px; letter-spacing: .35em; color: var(--ink-soft); }
+      .brand h1 { margin: 4px 0 2px; font-size: 30px; font-weight: 700; letter-spacing: .02em; }
+      .brand .en { font-size: 13px; color: var(--ink-soft); letter-spacing: .08em; }
+
+      .err-banner {
+        margin: 18px auto 0; max-width: 640px;
+        background: var(--danger-bg); color: var(--danger);
+        border: 1px solid var(--line); border-radius: var(--radius);
+        padding: 10px 14px; font-size: 14px; text-align: center;
+        display: none;
+      }
+      .err-banner.show { display: block; }
+
+      .card {
+        background: var(--surface); border: 1px solid var(--line);
+        border-radius: var(--radius); box-shadow: var(--shadow);
+        padding: 20px; margin-bottom: 16px;
+      }
+      .card h2 { margin: 0 0 12px; font-size: 18px; }
+
+      .admin-head { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; margin-bottom: 14px; }
+      .admin-head h2 { margin: 0; }
+      .admin-head select, .admin-head input[type="date"] {
+        padding: 8px 10px; border: 1.5px solid var(--line); border-radius: 10px;
+        background: var(--surface); color: var(--ink); font: inherit;
+      }
+      .day-btn {
+        padding: 8px 12px; border-radius: 999px; border: 1.5px solid var(--line);
+        background: var(--surface); color: var(--ink); cursor: pointer; font: inherit; font-size: 14px;
+      }
+      .refresh-btn {
+        padding: 8px 14px; border-radius: 999px; border: 1.5px solid var(--accent);
+        background: transparent; color: var(--accent); font-weight: 700; cursor: pointer; font: inherit; font-size: 14px;
+      }
+
+      .appt {
+        border: 1px solid var(--line); border-radius: var(--radius);
+        padding: 14px 16px; margin-bottom: 12px; background: var(--surface);
+      }
+      .appt.cancelled { opacity: .55; }
+      .appt .top { display: flex; flex-wrap: wrap; gap: 6px 12px; align-items: baseline; }
+      .appt .time { font-size: 17px; font-weight: 800; color: var(--accent); }
+      .appt .name { font-size: 16.5px; font-weight: 700; }
+      .appt .tag { font-size: 12px; background: var(--surface-2); border-radius: 999px; padding: 2px 9px; color: var(--ink-soft); }
+      .appt .tag.cancel { background: var(--danger-bg); color: var(--danger); }
+      .appt .meta { font-size: 13.5px; color: var(--ink-soft); margin-top: 4px; }
+      .appt .note-label { font-size: 13px; font-weight: 600; margin: 10px 0 4px; }
+      .appt textarea {
+        width: 100%; min-height: 54px; padding: 8px 10px; border: 1.5px solid var(--line);
+        border-radius: 10px; background: var(--surface); color: var(--ink); font: inherit; font-size: 14.5px; resize: vertical;
+      }
+      .appt .note-saved { font-size: 12.5px; color: var(--accent); margin-left: 8px; display: none; }
+      .appt .note-saved.err { color: var(--danger); }
+      .empty { text-align: center; color: var(--ink-soft); padding: 26px 0; font-size: 14.5px; }
+
+      .block-item {
+        border: 1px solid var(--line); border-radius: 10px;
+        padding: 10px 14px; margin-bottom: 8px; font-size: 14.5px;
+        display: flex; flex-wrap: wrap; gap: 4px 12px; align-items: baseline;
+      }
+      .block-item .reason { color: var(--ink-soft); font-size: 13.5px; }
+      .unblock-btn {
+        margin-left: auto; padding: 6px 14px; border-radius: 999px;
+        border: 1.5px solid var(--danger); background: transparent; color: var(--danger);
+        font-weight: 700; cursor: pointer; font: inherit; font-size: 13.5px;
+      }
+      .unblock-btn:disabled { opacity: .45; cursor: not-allowed; }
+
+      .field { margin-bottom: 14px; }
+      .field label { display: block; font-size: 14px; font-weight: 600; margin-bottom: 5px; }
+      .field input, .field textarea, .field select {
+        width: 100%; padding: 10px 12px; border: 1.5px solid var(--line);
+        border-radius: 10px; background: var(--surface); color: var(--ink);
+        font: inherit; font-size: 15.5px;
+      }
+      .field input:focus, .field textarea:focus, .field select:focus, .day-btn:focus-visible, .refresh-btn:focus-visible, .unblock-btn:focus-visible, .submit-btn:focus-visible {
+        outline: 2px solid var(--accent); outline-offset: 2px;
+      }
+      .two-col { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+      @media (max-width: 560px) { .two-col { grid-template-columns: 1fr; } }
+      .err { color: var(--danger); font-size: 13.5px; margin-top: 4px; display: none; }
+      .err.show { display: block; }
+      .submit-btn {
+        width: 100%; padding: 12px; border: none; border-radius: var(--radius);
+        background: var(--accent); color: var(--accent-ink);
+        font-size: 16px; font-weight: 700; cursor: pointer; min-height: 48px;
+      }
+      .submit-btn:disabled { opacity: .45; cursor: not-allowed; }
+      .ok-note { font-size: 13.5px; color: var(--accent); margin-top: 8px; display: none; }
+      .ok-note.show { display: block; }
+      .flow-list { margin: 8px 0 0; padding-left: 20px; font-size: 14.5px; }
+      .flow-list li { margin-bottom: 6px; }
+
+      /* token modal */
+      .modal-backdrop {
+        position: fixed; inset: 0; background: rgba(0,0,0,.45);
+        display: none; align-items: center; justify-content: center; padding: 16px; z-index: 10;
+      }
+      .modal-backdrop.show { display: flex; }
+      .modal {
+        background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius);
+        box-shadow: var(--shadow); padding: 24px; width: 100%; max-width: 420px;
+      }
+      .modal h2 { margin: 0 0 6px; font-size: 19px; }
+      .modal p { margin: 0 0 14px; font-size: 14px; color: var(--ink-soft); }
+
+      footer { text-align: center; color: var(--ink-soft); font-size: 13px; margin-top: 30px; }
+      .hidden { display: none !important; }
+    </style>
+  </head>
+  <body>
+    <div class="wrap">
+
+      <header class="brand">
+        <div class="cn">有 为 医 馆</div>
+        <h1>Harmony TCM Wellness</h1>
+        <div class="en">诊所后台 · CLINIC ADMIN</div>
+        <div class="err-banner" id="err-banner" role="alert"></div>
+      </header>
+
+      <div class="card">
+        <div class="admin-head">
+          <h2>预约列表</h2>
+          <button type="button" class="day-btn" id="prev-day" aria-label="前一天">‹</button>
+          <input type="date" id="admin-date" aria-label="选择日期" />
+          <button type="button" class="day-btn" id="next-day" aria-label="后一天">›</button>
+          <select id="admin-clinic" aria-label="选择诊所">
+            <option value="">全部诊所</option>
+          </select>
+          <select id="admin-doctor" aria-label="选择医生">
+            <option value="">全部医生</option>
+          </select>
+          <button type="button" class="refresh-btn" id="refresh-btn">刷新</button>
+        </div>
+        <div id="appt-list"></div>
+        <div class="empty hidden" id="appt-empty">这一天还没有预约。</div>
+        <p class="loading-note" id="list-note" style="font-size:13.5px;color:var(--ink-soft);"></p>
+      </div>
+
+      <div class="card">
+        <h2>封时段 · Block time</h2>
+        <form id="block-form" novalidate>
+          <div class="two-col">
+            <div class="field">
+              <label for="block-clinic">诊所 Clinic *</label>
+              <select id="block-clinic"></select>
+            </div>
+            <div class="field">
+              <label for="block-doctor">医生 Doctor *</label>
+              <select id="block-doctor">
+                <option value="全部">全部（整个诊所都封）</option>
+              </select>
+            </div>
+          </div>
+          <div class="field">
+            <label for="block-date">日期 Date *</label>
+            <input type="date" id="block-date" />
+          </div>
+          <div class="two-col">
+            <div class="field">
+              <label for="block-start">开始 Start *</label>
+              <input type="time" id="block-start" value="09:00" />
+            </div>
+            <div class="field">
+              <label for="block-end">结束 End *</label>
+              <input type="time" id="block-end" value="18:00" />
+            </div>
+          </div>
+          <div class="field">
+            <label for="block-reason">原因 Reason</label>
+            <input type="text" id="block-reason" placeholder="例：休假、临时关店" />
+          </div>
+          <button type="submit" class="submit-btn" id="block-submit">封掉这段时段</button>
+          <p class="ok-note" id="block-ok">已封好，病人端这段时段不再可约。</p>
+          <p class="err" id="block-err"></p>
+        </form>
+        <h3 style="margin:20px 0 8px;font-size:16px;">已封的时段</h3>
+        <div id="block-list"></div>
+        <div class="empty hidden" id="block-empty">当天没有已封的时段。</div>
+      </div>
+
+      <div class="card">
+        <h2>群发邮件 · Bulk mail</h2>
+        <p style="font-size:13.5px;color:var(--ink-soft);margin:0 0 12px;">只发给病人资料里“订通讯 = 是”且有有效邮箱的人（同一邮箱只发一封）；已退订的人不会收到。每封信底下自动带退订链接。</p>
+        <form id="bulk-form" novalidate>
+          <div class="field">
+            <label for="bulk-subject">主题 Subject *</label>
+            <input type="text" id="bulk-subject" placeholder="例：诊所假期通知" />
+          </div>
+          <div class="field">
+            <label for="bulk-body">正文 Body *</label>
+            <textarea id="bulk-body" rows="6" placeholder="写给病人的话……"></textarea>
+          </div>
+          <div class="field">
+            <label style="display:flex;align-items:center;gap:8px;font-weight:400;">
+              <input type="checkbox" id="bulk-dryrun" checked style="width:auto;" />
+              只演练，不真发（先看会发给多少人，确认无误再正式发送）
+            </label>
+          </div>
+          <button type="submit" class="submit-btn" id="bulk-submit">发送群发邮件</button>
+          <p class="ok-note" id="bulk-ok"></p>
+          <p class="err" id="bulk-err"></p>
+        </form>
+      </div>
+
+      <div class="card">
+        <h2 style="margin:0 0 8px;font-size:17px;">后台能做的事</h2>
+        <ul class="flow-list">
+          <li>按天看两家店的预约，谁约了几点、哪位医生、初诊还是复诊，一眼看清；</li>
+          <li>每条预约下面有<b>病历备注栏</b>，随手记一句，下次复诊前能翻出来；</li>
+          <li>临时关店、休假时可整段封掉时段，病人端自动变灰；</li>
+          <li>给订通讯的病人群发邮件，先演练看人数，确认后再正式发送；</li>
+          <li>收费、保险直付、正式病历不走这里，维持现在的做法不变。</li>
+        </ul>
+      </div>
+
+      <footer>
+        Harmony TCM Wellness · London: 279 Wharncliffe Rd N #220 · Goderich: 62A West St<br />
+        仅限诊所内部使用，请勿把管理口令告诉他人。
+      </footer>
+    </div>
+
+    <!-- 管理口令弹窗 -->
+    <div class="modal-backdrop" id="token-modal">
+      <div class="modal" role="dialog" aria-modal="true" aria-labelledby="token-title">
+        <h2 id="token-title">请输入管理口令</h2>
+        <p>口令只存在当前浏览器会话里，关闭标签页后清除，不会写进页面或代码。</p>
+        <form id="token-form">
+          <div class="field">
+            <label for="token-input">管理口令 Admin token</label>
+            <input type="password" id="token-input" autocomplete="off" placeholder="输入口令" />
+            <div class="err" id="token-err">口令不对，请重新输入。</div>
+          </div>
+          <button type="submit" class="submit-btn">进入后台</button>
+        </form>
+      </div>
+    </div>
+
+    <script>
+      (function () {
+        "use strict";
+
+        /* 部署时把下面换成 Web app 的真实 URL */
+        var BACKEND_URL = "https://script.google.com/macros/s/AKfycbxiPF62d6hK5-AaR4V6MIplkgeOIGWd7mfRoe1Po_zZndhgjKqMMliJACjB7sVa7cqPCQ/exec";
+
+        var TOKEN_KEY = "clinicAdminToken";
+        var CLINIC_LABEL = { London: "伦敦 London", Goderich: "Goderich" };
+
+        var state = { doctors: [], clinics: ["London", "Goderich"], bookings: [], blocks: [] };
+        var $ = function (id) { return document.getElementById(id); };
+
+        function todayToronto() {
+          return new Intl.DateTimeFormat("en-CA", {
+            timeZone: "America/Toronto", year: "numeric", month: "2-digit", day: "2-digit"
+          }).format(new Date());
+        }
+        function shiftDate(iso, days) {
+          var d = new Date(iso + "T12:00:00");
+          d.setDate(d.getDate() + days);
+          return d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0") + "-" + String(d.getDate()).padStart(2, "0");
+        }
+        function showError(msg) {
+          var b = $("err-banner");
+          b.textContent = msg;
+          b.classList.add("show");
+        }
+        function hideError() { $("err-banner").classList.remove("show"); }
+
+        function getToken() { return sessionStorage.getItem(TOKEN_KEY) || ""; }
+        function setToken(t) { sessionStorage.setItem(TOKEN_KEY, t); }
+        function clearToken() { sessionStorage.removeItem(TOKEN_KEY); }
+
+        function apiGet(action, params) {
+          var q = Object.keys(params || {}).map(function (k) {
+            return encodeURIComponent(k) + "=" + encodeURIComponent(params[k]);
+          }).join("&");
+          return fetch(BACKEND_URL + "?action=" + action + (q ? "&" + q : ""))
+            .then(function (r) { return r.json(); });
+        }
+        function apiPost(body) {
+          return fetch(BACKEND_URL, {
+            method: "POST",
+            headers: { "Content-Type": "text/plain;charset=utf-8" },
+            body: JSON.stringify(body)
+          }).then(function (r) { return r.json(); });
+        }
+
+        /* 口令不对时，后端应返回 ok:false；错误文案若提到 token，即视为口令问题 */
+        function isTokenError(res) {
+          var e = res && res.error ? String(res.error).toLowerCase() : "";
+          return e.indexOf("token") >= 0 || e.indexOf("admin") >= 0 || e.indexOf("口令") >= 0 || e.indexOf("unauthorized") >= 0;
+        }
+        function handleAdminError(res, fallbackMsg) {
+          if (isTokenError(res)) {
+            clearToken();
+            askToken();
+            showError("管理口令不对或已失效，请重新输入。");
+          } else {
+            showError(fallbackMsg + (res && res.error ? "：" + res.error : ""));
+          }
+        }
+
+        /* ---------- token modal ---------- */
+        function askToken() { $("token-modal").classList.add("show"); $("token-input").focus(); }
+        function hideTokenModal() { $("token-modal").classList.remove("show"); }
+        $("token-form").addEventListener("submit", function (ev) {
+          ev.preventDefault();
+          var t = $("token-input").value.trim();
+          if (!t) { $("token-err").textContent = "请输入口令。"; $("token-err").classList.add("show"); return; }
+          setToken(t);
+          $("token-err").classList.remove("show");
+          $("token-input").value = "";
+          hideTokenModal();
+          hideError();
+          loadAdmin();
+        });
+
+        /* ---------- init ---------- */
+        function init() {
+          if (!BACKEND_URL || BACKEND_URL.indexOf("___") >= 0) {
+            showError("后台系统正在准备中，请稍后再试。");
+            return;
+          }
+          $("admin-date").value = todayToronto();
+          $("block-date").value = todayToronto();
+          apiGet("config").then(function (res) {
+            if (res && res.ok === true) {
+              state.doctors = (res.doctors || []).filter(function (d) { return d.enabled !== false; });
+              if (Array.isArray(res.clinics) && res.clinics.length) state.clinics = res.clinics;
+            }
+            fillSelects();
+          }).catch(function () { fillSelects(); });
+          if (!getToken()) {
+            askToken();
+          } else {
+            loadAdmin();
+          }
+        }
+
+        function fillSelects() {
+          var clinicSel = $("admin-clinic");
+          var blockClinic = $("block-clinic");
+          var doctorSel = $("admin-doctor");
+          var blockDoctor = $("block-doctor");
+          state.clinics.forEach(function (c) {
+            var o1 = document.createElement("option"); o1.value = c; o1.textContent = CLINIC_LABEL[c] || c;
+            clinicSel.appendChild(o1);
+            var o2 = document.createElement("option"); o2.value = c; o2.textContent = CLINIC_LABEL[c] || c;
+            blockClinic.appendChild(o2);
+          });
+          state.doctors.forEach(function (d) {
+            var o1 = document.createElement("option"); o1.value = d.name; o1.textContent = d.name;
+            doctorSel.appendChild(o1);
+            var o2 = document.createElement("option"); o2.value = d.name; o2.textContent = d.name;
+            blockDoctor.appendChild(o2);
+          });
+        }
+
+        /* ---------- filters ---------- */
+        $("admin-date").addEventListener("change", loadAdmin);
+        $("admin-clinic").addEventListener("change", loadAdmin);
+        $("admin-doctor").addEventListener("change", loadAdmin);
+        $("refresh-btn").addEventListener("click", loadAdmin);
+        $("prev-day").addEventListener("click", function () {
+          $("admin-date").value = shiftDate($("admin-date").value, -1);
+          loadAdmin();
+        });
+        $("next-day").addEventListener("click", function () {
+          $("admin-date").value = shiftDate($("admin-date").value, 1);
+          loadAdmin();
+        });
+
+        /* ---------- admin list ---------- */
+        function loadAdmin() {
+          if (!getToken()) { askToken(); return; }
+          hideError();
+          $("list-note").textContent = "正在加载…";
+          apiGet("admin", {
+            date: $("admin-date").value,
+            clinic: $("admin-clinic").value,
+            doctor: $("admin-doctor").value,
+            adminToken: getToken()
+          }).then(function (res) {
+            $("list-note").textContent = "";
+            if (!res || res.ok !== true) {
+              handleAdminError(res, "加载预约列表失败");
+              return;
+            }
+            state.bookings = res.bookings || [];
+            state.blocks = res.blocks || [];
+            renderBookings();
+            renderBlocks();
+          }).catch(function () {
+            $("list-note").textContent = "";
+            showError("网络异常，预约列表没能加载出来，请刷新重试。");
+          });
+        }
+
+        function typeLabel(t) {
+          return t === "initial" ? "初诊" : t === "follow" ? "复诊" : (t || "");
+        }
+        function renderBookings() {
+          var list = $("appt-list");
+          list.innerHTML = "";
+          var rows = state.bookings.slice().sort(function (a, b) {
+            return (a.start || "") < (b.start || "") ? -1 : 1;
+          });
+          $("appt-empty").classList.toggle("hidden", rows.length > 0);
+          rows.forEach(function (b) {
+            var cancelled = (b.status || "") === "已取消" || (b.status || "").toLowerCase() === "cancelled";
+            var div = document.createElement("div");
+            div.className = "appt" + (cancelled ? " cancelled" : "");
+            var time = (b.start || "") + (b.end ? " – " + b.end : "");
+            div.innerHTML =
+              '<div class="top"><span class="time"></span><span class="name"></span>' +
+              '<span class="tag"></span><span class="tag"></span><span class="tag"></span>' +
+              (cancelled ? '<span class="tag cancel">已取消</span>' : "") + '</div>' +
+              '<div class="meta"></div>' +
+              '<div class="note-label">病历备注 <span style="font-weight:400;color:var(--ink-soft)">（只有诊所能看）</span><span class="note-saved">已记下 ✓</span></div>';
+            div.querySelector(".time").textContent = time;
+            div.querySelector(".name").textContent = b.name || "";
+            var tags = div.querySelectorAll(".tag");
+            tags[0].textContent = CLINIC_LABEL[b.clinic] || b.clinic || "";
+            tags[1].textContent = b.doctor || "";
+            tags[2].textContent = typeLabel(b.type);
+            var meta = [];
+            if (b.phone) meta.push("电话 " + b.phone);
+            if (b.email) meta.push("邮箱 " + b.email);
+            meta.push("主诉：" + (b.complaint || "（未填）"));
+            div.querySelector(".meta").textContent = meta.join("　");
+            var ta = document.createElement("textarea");
+            ta.placeholder = "例：针后反应、上次处方、注意事项…";
+            ta.value = b.note || "";
+            ta.setAttribute("aria-label", "病历备注 " + (b.name || ""));
+            ta.disabled = cancelled;
+            var saved = div.querySelector(".note-saved");
+            var timer = null;
+            ta.addEventListener("change", function () {
+              var bookingId = b.bookingId || b.id;
+              if (!bookingId) return;
+              saved.classList.remove("err");
+              apiPost({ action: "note", bookingId: bookingId, note: ta.value, adminToken: getToken() })
+                .then(function (res) {
+                  if (res && res.ok === true) {
+                    saved.textContent = "已记下 ✓";
+                    saved.style.display = "inline";
+                    clearTimeout(timer);
+                    timer = setTimeout(function () { saved.style.display = "none"; }, 1500);
+                  } else {
+                    handleAdminError(res, "备注保存失败");
+                    saved.textContent = "保存失败，请重试";
+                    saved.classList.add("err");
+                    saved.style.display = "inline";
+                  }
+                })
+                .catch(function () {
+                  saved.textContent = "保存失败，请重试";
+                  saved.classList.add("err");
+                  saved.style.display = "inline";
+                });
+            });
+            div.appendChild(ta);
+            list.appendChild(div);
+          });
+        }
+
+        function renderBlocks() {
+          var list = $("block-list");
+          list.innerHTML = "";
+          var rows = (state.blocks || []).slice();
+          $("block-empty").classList.toggle("hidden", rows.length > 0);
+          rows.forEach(function (bl) {
+            var div = document.createElement("div");
+            div.className = "block-item";
+            var parts = [
+              (CLINIC_LABEL[bl.clinic] || bl.clinic || ""),
+              (bl.doctor || "全部"),
+              (bl.date || ""),
+              ((bl.start || "") + " – " + (bl.end || ""))
+            ].filter(Boolean).join(" · ");
+            var strong = document.createElement("b");
+            strong.textContent = parts;
+            div.appendChild(strong);
+            if (bl.reason) {
+              var r = document.createElement("span");
+              r.className = "reason";
+              r.textContent = bl.reason;
+              div.appendChild(r);
+            }
+            var btn = document.createElement("button");
+            btn.type = "button";
+            btn.className = "unblock-btn";
+            btn.textContent = "解除";
+            btn.addEventListener("click", function () {
+              if (!btn.dataset.armed) {
+                btn.dataset.armed = "1";
+                btn.textContent = "再点一次确认解除";
+                setTimeout(function () {
+                  if (btn.dataset.armed) { delete btn.dataset.armed; btn.textContent = "解除"; }
+                }, 5000);
+                return;
+              }
+              delete btn.dataset.armed;
+              btn.textContent = "解除";
+              btn.disabled = true;
+              apiPost({ action: "unblock", row: bl.row, adminToken: getToken() })
+                .then(function (res) {
+                  if (res && res.ok === true) {
+                    loadAdmin();
+                  } else {
+                    btn.disabled = false;
+                    handleAdminError(res, "解除失败");
+                  }
+                })
+                .catch(function () {
+                  btn.disabled = false;
+                  showError("网络异常，解除没有成功，请再试一次。");
+                });
+            });
+            div.appendChild(btn);
+            list.appendChild(div);
+          });
+        }
+
+        /* ---------- block form ---------- */
+        $("block-form").addEventListener("submit", function (ev) {
+          ev.preventDefault();
+          hideError();
+          var errEl = $("block-err");
+          var okEl = $("block-ok");
+          errEl.classList.remove("show");
+          okEl.classList.remove("show");
+          var clinic = $("block-clinic").value;
+          var doctor = $("block-doctor").value;
+          var date = $("block-date").value;
+          var start = $("block-start").value;
+          var end = $("block-end").value;
+          var reason = $("block-reason").value.trim();
+          if (!clinic || !date || !start || !end) {
+            errEl.textContent = "请把诊所、日期、开始和结束时间都填好。";
+            errEl.classList.add("show");
+            return;
+          }
+          if (end <= start) {
+            errEl.textContent = "结束时间要晚于开始时间。";
+            errEl.classList.add("show");
+            return;
+          }
+          var btn = $("block-submit");
+          btn.disabled = true;
+          apiPost({
+            action: "block", doctor: doctor, clinic: clinic,
+            date: date, start: start, end: end, reason: reason,
+            adminToken: getToken()
+          }).then(function (res) {
+            btn.disabled = false;
+            if (res && res.ok === true) {
+              okEl.classList.add("show");
+              $("block-reason").value = "";
+              loadAdmin();
+            } else {
+              handleAdminError(res, "封时段失败");
+            }
+          }).catch(function () {
+            btn.disabled = false;
+            showError("网络异常，封时段没有成功，请再试一次。");
+          });
+        });
+
+        /* ---------- bulk mail ---------- */
+        $("bulk-form").addEventListener("submit", function (ev) {
+          ev.preventDefault();
+          hideError();
+          var errEl = $("bulk-err");
+          var okEl = $("bulk-ok");
+          errEl.classList.remove("show");
+          okEl.classList.remove("show");
+          var subject = $("bulk-subject").value.trim();
+          var body = $("bulk-body").value.trim();
+          var dryRun = $("bulk-dryrun").checked;
+          if (!subject || !body) {
+            errEl.textContent = "请把主题和正文都填好。";
+            errEl.classList.add("show");
+            return;
+          }
+          var btn = $("bulk-submit");
+          if (!dryRun && !btn.dataset.armed) {
+            btn.dataset.armed = "1";
+            btn.textContent = "再点一次确认正式发送";
+            setTimeout(function () {
+              if (btn.dataset.armed) { delete btn.dataset.armed; btn.textContent = "发送群发邮件"; }
+            }, 5000);
+            return;
+          }
+          delete btn.dataset.armed;
+          btn.disabled = true;
+          btn.textContent = "正在发送…";
+          apiPost({
+            action: "bulkMail", subject: subject, body: body,
+            dryRun: dryRun, adminToken: getToken()
+          }).then(function (res) {
+            btn.disabled = false;
+            btn.textContent = "发送群发邮件";
+            if (!res || res.ok !== true) {
+              handleAdminError(res, "群发失败");
+              return;
+            }
+            var lines = [
+              (res.dryRun ? "【演练，未真发】" : "【已正式发送】"),
+              "名单共 " + res.total + " 人，实际收件 " + res.unique + " 封，跳过 " + res.skipped + " 人。",
+              "已发 " + res.sent + " 封，失败 " + res.failed + " 封。"
+            ];
+            if (res.errors && res.errors.length) {
+              lines.push("失败明细（前 5 条）：" + res.errors.slice(0, 5).join("；"));
+            }
+            okEl.textContent = lines.join(" ");
+            okEl.classList.add("show");
+            if (!res.dryRun) { $("bulk-subject").value = ""; $("bulk-body").value = ""; }
+          }).catch(function () {
+            btn.disabled = false;
+            btn.textContent = "发送群发邮件";
+            showError("网络异常，群发没有成功，请再试一次。");
+          });
+        });
+
+        init();
+      })();
+    </script>
+  </body>
+</html>
