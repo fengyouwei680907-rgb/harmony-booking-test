@@ -1,11 +1,11 @@
 <!doctype html>
-<html lang="zh-CN">
+<html lang="en">
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
     <meta name="color-scheme" content="light dark" />
     <link rel="icon" href="data:," />
-    <title>在线预约 · Harmony TCM Wellness</title>
+    <title>Book an Appointment · Harmony TCM Wellness</title>
     <style>
       button, [role="button"], select, summary, input:not([type="checkbox"], [type="radio"]) { min-height: 2.25rem; }
 
@@ -49,7 +49,7 @@
         margin: 0;
         background: var(--bg);
         color: var(--ink);
-        font-family: "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", "Noto Sans SC", system-ui, sans-serif;
+        font-family: system-ui, -apple-system, "Segoe UI", sans-serif;
         line-height: 1.55;
         -webkit-font-smoothing: antialiased;
       }
@@ -57,7 +57,6 @@
 
       /* ---------- header ---------- */
       .brand { text-align: center; padding: 18px 0 6px; }
-      .brand .cn { font-size: 15px; letter-spacing: .35em; color: var(--ink-soft); }
       .brand h1 { margin: 4px 0 2px; font-size: 30px; font-weight: 700; letter-spacing: .02em; }
       .brand .en { font-size: 13px; color: var(--ink-soft); letter-spacing: .08em; }
       .brand .sub { margin-top: 10px; font-size: 14px; color: var(--ink-soft); }
@@ -87,6 +86,8 @@
       }
       .step-head h2 { margin: 0; font-size: 18px; }
       .step-head .hint { margin-left: auto; font-size: 13px; color: var(--ink-soft); }
+      .group-title { font-size: 15px; color: var(--ink-soft); margin: 2px 0 10px; }
+      .group-title + .choice-grid { margin-bottom: 16px; }
 
       .choice-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
       @media (max-width: 560px) { .choice-grid { grid-template-columns: 1fr; } }
@@ -134,9 +135,24 @@
         font: inherit; font-size: 15.5px;
       }
       .field textarea { min-height: 76px; resize: vertical; }
-      .field input:focus, .field textarea:focus, .choice:focus-visible, .slot:focus-visible, .date-chip:focus-visible {
+      .field input:focus, .field textarea:focus, .field select:focus, .choice:focus-visible, .slot:focus-visible, .date-chip:focus-visible {
         outline: 2px solid var(--accent); outline-offset: 2px;
       }
+      .sub-head { font-size: 14px; font-weight: 700; margin: 18px 0 10px; }
+      .check-list { display: grid; gap: 8px; }
+      .check-item {
+        display: flex; align-items: center; gap: 8px; padding: 9px 12px;
+        border: 1.5px solid var(--line); border-radius: 10px; background: var(--surface); font-size: 15px;
+      }
+      label.check-item { cursor: pointer; }
+      .check-item input[type="checkbox"] { width: 18px; height: 18px; accent-color: var(--accent); flex: none; }
+      .check-item .check-label { display: flex; align-items: center; gap: 8px; cursor: pointer; flex: none; }
+      .check-item input[type="text"] {
+        flex: 1; min-width: 0; border: none; padding: 0;
+        font: inherit; background: transparent; color: var(--ink);
+      }
+      .check-item input[type="text"]:focus { outline: none; }
+      .check-item:focus-within { outline: 2px solid var(--accent); outline-offset: 2px; }
       .two-col { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
       @media (max-width: 560px) { .two-col { grid-template-columns: 1fr; } }
       .err { color: var(--danger); font-size: 13.5px; margin-top: 4px; display: none; }
@@ -183,99 +199,146 @@
     <div class="wrap">
 
       <header class="brand">
-        <div class="cn">有 为 医 馆</div>
         <h1>Harmony TCM Wellness</h1>
         <div class="en">YOUWEI FENG ACUPUNCTURE &amp; TCM CLINIC</div>
-        <p class="sub">在线预约 · 针灸与中医调理<br />Book online — acupuncture &amp; TCM care</p>
+        <p class="sub">Book online — acupuncture &amp; TCM care</p>
         <div class="err-banner" id="err-banner" role="alert"></div>
       </header>
 
       <div id="booking-flow">
-        <!-- 步骤 1：选医生（只有一位启用医生时由 JS 隐藏并自动选他） -->
+        <!-- Step 1: practitioner (hidden by JS when only one practitioner is enabled) -->
         <div class="card" id="step-doctor">
-          <div class="step-head"><span class="step-num"></span><h2>选医生 · Practitioner</h2></div>
+          <div class="step-head"><span class="step-num"></span><h2>Practitioner</h2></div>
           <div class="choice-grid" id="doctor-grid"></div>
-          <p class="loading-note" id="doctor-note">正在加载医生列表…</p>
+          <p class="loading-note" id="doctor-note">Loading practitioners…</p>
         </div>
 
         <div class="card" id="step-clinic">
-          <div class="step-head"><span class="step-num"></span><h2>选诊所 · Location</h2></div>
+          <div class="step-head"><span class="step-num"></span><h2>Location</h2></div>
           <div class="choice-grid" id="loc-grid"></div>
-          <p class="loading-note" id="loc-note">正在加载诊所…</p>
+          <p class="loading-note" id="loc-note">Loading locations…</p>
         </div>
 
-        <div class="card" id="step-type">
-          <div class="step-head"><span class="step-num"></span><h2>选类型 · Visit type</h2></div>
-          <div class="choice-grid" id="type-grid"></div>
+        <div class="card" id="step-service">
+          <div class="step-head"><span class="step-num"></span><h2>Choose a service</h2></div>
+          <h3 class="group-title">Initial visit</h3>
+          <div class="choice-grid" id="service-initial"></div>
+          <h3 class="group-title">Follow-up</h3>
+          <div class="choice-grid" id="service-follow"></div>
         </div>
 
         <div class="card" id="step-datetime">
-          <div class="step-head"><span class="step-num"></span><h2>选日期和时间 · Date &amp; time</h2><span class="hint">灰色为已约满</span></div>
-          <div class="date-row" id="date-row" aria-label="选择日期"></div>
-          <div class="slot-grid" id="slot-grid" aria-label="选择时间"></div>
+          <div class="step-head"><span class="step-num"></span><h2>Date &amp; time</h2><span class="hint">Greyed-out times are taken</span></div>
+          <div class="date-row" id="date-row" aria-label="Choose a date"></div>
+          <div class="slot-grid" id="slot-grid" aria-label="Choose a time"></div>
           <p class="slot-note" id="slot-note"></p>
         </div>
 
         <div class="card" id="step-form">
-          <div class="step-head"><span class="step-num"></span><h2>填资料 · Your details</h2></div>
+          <div class="step-head"><span class="step-num"></span><h2>Your details</h2></div>
           <form id="book-form" novalidate>
             <div class="two-col">
               <div class="field">
-                <label for="f-name">姓名 Name *</label>
+                <label for="f-name">Full name *</label>
                 <input id="f-name" type="text" autocomplete="name" placeholder="e.g. Jane Smith" />
-                <div class="err" id="e-name">请填写姓名</div>
+                <div class="err" id="e-name">Please enter your name</div>
               </div>
               <div class="field">
-                <label for="f-phone">电话 Phone *</label>
+                <label for="f-phone">Phone *</label>
                 <input id="f-phone" type="tel" autocomplete="tel" placeholder="519-555-0123" />
-                <div class="err" id="e-phone">请填写电话，提醒短信发到这里</div>
+                <div class="err" id="e-phone">Please enter your phone number — text reminders go here</div>
               </div>
             </div>
             <div class="field">
-              <label for="f-email">邮箱 Email *</label>
+              <label for="f-email">Email *</label>
               <input id="f-email" type="email" autocomplete="email" placeholder="you@example.com" />
-              <div class="err" id="e-email">请填写有效邮箱，确认信和提醒发到这里</div>
+              <div class="err" id="e-email">Please enter a valid email — confirmations and reminders go here</div>
             </div>
             <div class="field">
-              <label for="f-complaint">主要不适 <span class="opt">简单写一句即可，如：腰痛三周、失眠</span></label>
-              <textarea id="f-complaint" placeholder="What brings you in?"></textarea>
+              <label>What brings you in? <span class="opt">Select all that apply</span></label>
+              <div class="check-list" id="complaint-list"></div>
+              <div class="check-item" style="margin-top:8px;">
+                <label class="check-label" for="f-complaint-other"><input type="checkbox" id="f-complaint-other" /> <span>Other</span></label>
+                <input type="text" id="f-complaint-other-text" placeholder="Please describe" disabled />
+              </div>
             </div>
-            <p class="summary-line" id="summary-line">请先在上面选好日期和时间</p>
-            <button type="submit" class="submit-btn" id="submit-btn" disabled>确认预约 Confirm booking</button>
+            <p class="sub-head">A few more details (optional)</p>
+            <div class="field">
+              <label for="f-cause">Cause</label>
+              <input id="f-cause" type="text" placeholder="e.g. lifting something heavy" />
+            </div>
+            <div class="field">
+              <label for="f-onset">When did it start? How long has it lasted?</label>
+              <input id="f-onset" type="text" placeholder="e.g. 3 weeks ago" />
+            </div>
+            <div class="field">
+              <label for="f-triggers">What makes it worse? (triggers)</label>
+              <input id="f-triggers" type="text" placeholder="e.g. sitting too long" />
+            </div>
+            <div class="two-col">
+              <div class="field">
+                <label for="f-severity">Severity</label>
+                <select id="f-severity">
+                  <option value="">Select severity</option>
+                  <option>Mild</option>
+                  <option>Moderate</option>
+                  <option>Severe</option>
+                </select>
+              </div>
+              <div class="field">
+                <label for="f-nature">What does it feel like?</label>
+                <input id="f-nature" type="text" placeholder="e.g. sharp, dull, aching" />
+              </div>
+            </div>
+            <div class="field">
+              <label for="f-relieving">What makes it better?</label>
+              <input id="f-relieving" type="text" placeholder="e.g. heat, rest" />
+            </div>
+            <div class="field">
+              <label for="f-medications">Current medications</label>
+              <input id="f-medications" type="text" placeholder="e.g. none, or list them" />
+            </div>
+            <div class="field">
+              <label for="f-surgery">Past surgeries or accidents</label>
+              <input id="f-surgery" type="text" placeholder="e.g. none, or describe" />
+            </div>
+            <div class="field">
+              <label for="f-treatment">Previous treatments for this problem</label>
+              <input id="f-treatment" type="text" placeholder="e.g. physiotherapy in 2024" />
+            </div>
+            <p class="summary-line" id="summary-line">Please choose a date and time above</p>
+            <button type="submit" class="submit-btn" id="submit-btn" disabled>Confirm booking</button>
           </form>
         </div>
       </div>
 
       <!-- confirmation -->
       <div class="card confirm" id="confirm-card" aria-live="polite">
-        <span class="ok-badge">✓ 预约完成</span>
+        <span class="ok-badge">✓ Booking confirmed</span>
         <h2 id="confirm-title"></h2>
         <table class="detail-table"><tbody id="confirm-rows"></tbody></table>
-        <p style="font-size:14.5px;">需要改期或取消？点这里：<a id="manage-link" href="#" target="_blank" rel="noopener">管理我的预约</a><br />
-        <span style="color:var(--ink-soft);font-size:13px;">Manage or cancel your booking at the link above. 也可以打电话给诊所。</span></p>
+        <p style="font-size:14.5px;">Need to reschedule or cancel? <a id="manage-link" href="#" target="_blank" rel="noopener">Manage my booking</a><br />
+        <span style="color:var(--ink-soft);font-size:13px;">Or call the clinic.</span></p>
 
-        <h3 style="margin:18px 0 4px;font-size:16px;">约好之后，系统自动做这几件事：</h3>
+        <h3 style="margin:18px 0 4px;font-size:16px;">What happens next:</h3>
         <ol class="flow-list">
-          <li><b>立刻</b>给您发确认邮件，同时通知诊所；</li>
-          <li><b>立刻</b>把这次预约写进诊所的日历；</li>
-          <li><b>提前 24 小时</b>自动发提醒邮件；<b>提前 2 小时</b>再发一条短信提醒；</li>
-          <li>点确认邮件里的链接就能改期或取消，不用打电话。</li>
+          <li><b>Right away</b>, we email you a confirmation and notify the clinic;</li>
+          <li><b>Right away</b>, your appointment is added to the clinic calendar;</li>
+          <li><b>24 hours before</b>, you get a reminder email; <b>2 hours before</b>, a text reminder;</li>
+          <li>Use the link in the confirmation email to reschedule or cancel — no need to call.</li>
         </ol>
 
-        <h3 style="margin:18px 0 4px;font-size:16px;">您收到的确认邮件</h3>
+        <h3 style="margin:18px 0 4px;font-size:16px;">Confirmation email you will receive</h3>
         <div class="mail-preview" id="mail-patient"></div>
 
-        <h3 style="margin:18px 0 4px;font-size:16px;">诊所收到的通知邮件</h3>
-        <div class="mail-preview" id="mail-clinic"></div>
-
         <p style="margin-top:18px;">
-          <button type="button" class="ghost-btn" id="again-btn">再约一个</button>
+          <button type="button" class="ghost-btn" id="again-btn">Book another appointment</button>
         </p>
       </div>
 
       <footer>
         Harmony TCM Wellness · London: 279 Wharncliffe Rd N #220 · Goderich: 62A West St<br />
-        收费与保险直付请到店办理，不走在线预约。
+        Payment and insurance direct billing are handled in the clinic, not through online booking.
       </footer>
     </div>
 
@@ -288,17 +351,18 @@
 
         /* 诊所展示信息（公开地址；可约诊所名单以后端 config 为准） */
         var CLINIC_INFO = {
-          London:   { label: "伦敦 London",   addr: "279 Wharncliffe Rd N, Unit 220, London" },
-          Goderich: { label: "Goderich",     addr: "62A West St, Goderich" }
+          London:   { label: "London",     addr: "279 Wharncliffe Rd N, Unit 220, London" },
+          Goderich: { label: "Goderich",   addr: "62A West St, Goderich" }
         };
-        var WD = ["周日", "周一", "周二", "周三", "周四", "周五", "周六"];
+        var WD_EN = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
+        var MO_EN = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
 
         var state = {
           config: null,
           doctors: [],          // 启用医生 [{name, enabled, order, clinics:["London", ...]}]
-          settings: { initialMinutes: 60, followupMinutes: 45 },
+          settings: {},
           clinics: [],          // 该医生有出诊日的诊所
-          doctor: null, clinic: null, type: "initial",
+          doctor: null, clinic: null, service: null,  // service 为服务 id
           days: [],             // dates 接口返回 [{date, weekday, closed}]
           dateISO: null, dateLabel: "",
           slot: null
@@ -316,6 +380,15 @@
           var p = hhmm.split(":");
           var t = (+p[0]) * 60 + (+p[1]) + mins;
           return String(Math.floor(t / 60)).padStart(2, "0") + ":" + String(t % 60).padStart(2, "0");
+        }
+        function wdShort(iso) {
+          var p = iso.split("-");
+          return WD_EN[new Date(+p[0], +p[1] - 1, +p[2]).getDay()];
+        }
+        function moShort(iso) { return MO_EN[+iso.split("-")[1] - 1]; }
+        function fmtDateEn(iso) {
+          var p = iso.split("-");
+          return wdShort(iso) + ", " + MO_EN[+p[1] - 1] + " " + (+p[2]) + ", " + (+p[0]);
         }
         function showError(msg) {
           var b = $("err-banner");
@@ -354,22 +427,22 @@
         /* ---------- init: config ---------- */
         function init() {
           if (!BACKEND_URL || BACKEND_URL.indexOf("___") >= 0) {
-            showError("预约系统正在准备中，请稍后再试，或直接电话联系诊所。");
+            showError("The booking system is being set up. Please try again later or call the clinic.");
             return;
           }
           apiGet("config").then(function (res) {
             if (!res || res.ok !== true) {
-              showError("加载失败：" + (res && res.error ? res.error : "系统暂时没有回应，请稍后再试。"));
+              showError("Failed to load: " + (res && res.error ? res.error : "the system did not respond. Please try again later."));
               return;
             }
             state.config = res;
             state.doctors = (res.doctors || []).filter(function (d) { return d.enabled !== false; });
-            state.settings = Object.assign(
-              { initialMinutes: 60, followupMinutes: 45 }, res.settings || {});
-            renderTypes();
+            state.settings = res.settings || {};
+            renderServices();
+            renderComplaintOptions();
             renderDoctors();
           }).catch(function () {
-            showError("网络异常，请检查网络后刷新重试。");
+            showError("Network error. Please check your connection and refresh to try again.");
           });
         }
 
@@ -379,7 +452,7 @@
           var note = $("doctor-note");
           grid.innerHTML = "";
           if (state.doctors.length === 0) {
-            note.textContent = "目前没有可预约的医生，请电话联系诊所。";
+            note.textContent = "No practitioners are available to book right now. Please call the clinic.";
             return;
           }
           if (state.doctors.length === 1) {
@@ -397,7 +470,7 @@
             b.className = "choice";
             b.setAttribute("aria-pressed", "false");
             b.dataset.doctor = d.name;
-            b.innerHTML = '<span class="t"></span><span class="d">针灸师 · Acupuncturist</span>';
+            b.innerHTML = '<span class="t"></span><span class="d">Acupuncturist</span>';
             b.querySelector(".t").textContent = d.name;
             b.addEventListener("click", function () {
               grid.querySelectorAll(".choice").forEach(function (c) { c.setAttribute("aria-pressed", "false"); });
@@ -432,7 +505,7 @@
           grid.innerHTML = "";
           state.clinics = open;
           if (open.length === 0) {
-            note.textContent = "目前没有可预约的诊所，请电话联系诊所。";
+            note.textContent = "No locations are available to book right now. Please call the clinic.";
             return;
           }
           note.textContent = "";
@@ -462,41 +535,115 @@
           if (first) first.click();
         }
 
-        /* ---------- step: type（时长从 config.settings 来） ---------- */
-        function renderTypes() {
-          var grid = $("type-grid");
-          grid.innerHTML = "";
-          var types = [
-            { key: "initial", name: "初诊 First visit", desc: "约 " + state.settings.initialMinutes + " 分钟 · 含问诊与体质评估" },
-            { key: "follow",  name: "复诊 Follow-up",   desc: "约 " + state.settings.followupMinutes + " 分钟" }
+        /* ---------- step: service（从 config.services 来，分初诊/复诊两组） ---------- */
+        function serviceList() { return (state.config && state.config.services) || []; }
+        function serviceObj() {
+          var list = serviceList();
+          for (var i = 0; i < list.length; i++) {
+            if (list[i].id === state.service) return list[i];
+          }
+          return null;
+        }
+        function serviceMinutes() { var s = serviceObj(); return s ? s.minutes : 0; }
+        function serviceName() { var s = serviceObj(); return s ? s.name : ""; }
+        function serviceDisplay() { var s = serviceObj(); return s ? s.displayMinutes : ""; }
+        function servicePrice() { var s = serviceObj(); return s ? s.price : 0; }
+
+        function renderServices() {
+          var groups = [
+            { key: "initial", grid: $("service-initial") },
+            { key: "follow", grid: $("service-follow") }
           ];
-          types.forEach(function (t) {
-            var b = document.createElement("button");
-            b.type = "button";
-            b.className = "choice";
-            b.setAttribute("aria-pressed", String(t.key === state.type));
-            b.dataset.type = t.key;
-            b.innerHTML = '<span class="t"></span><span class="d"></span>';
-            b.querySelector(".t").textContent = t.name;
-            b.querySelector(".d").textContent = t.desc;
-            b.addEventListener("click", function () {
-              grid.querySelectorAll(".choice").forEach(function (c) { c.setAttribute("aria-pressed", "false"); });
-              b.setAttribute("aria-pressed", "true");
-              if (state.type !== t.key) {
-                state.type = t.key;
-                state.slot = null;
-                if (state.dateISO) loadSlots();
-                updateSummary();
-              }
+          var services = serviceList();
+          if (services.length === 0) {
+            showError("Services are not configured yet. Please call the clinic to book.");
+            return;
+          }
+          groups.forEach(function (g) {
+            var grid = g.grid;
+            grid.innerHTML = "";
+            services.filter(function (s) { return s.category === g.key; }).forEach(function (s) {
+              var b = document.createElement("button");
+              b.type = "button";
+              b.className = "choice";
+              b.setAttribute("aria-pressed", String(s.id === state.service));
+              b.dataset.service = s.id;
+              b.innerHTML = '<span class="t"></span><span class="d"></span>';
+              b.querySelector(".t").textContent = s.name;
+              b.querySelector(".d").textContent = s.displayMinutes + " · $" + s.price;
+              b.addEventListener("click", function () {
+                document.querySelectorAll("#step-service .choice").forEach(function (c) { c.setAttribute("aria-pressed", "false"); });
+                b.setAttribute("aria-pressed", "true");
+                if (state.service !== s.id) {
+                  state.service = s.id;
+                  state.slot = null;
+                  if (state.dateISO) loadSlots();
+                  updateSummary();
+                }
+              });
+              grid.appendChild(b);
             });
-            grid.appendChild(b);
+          });
+          /* 默认选中第一个服务（初诊组第一项） */
+          if (!state.service && services.length > 0) {
+            state.service = services[0].id;
+            var first = document.querySelector("#step-service .choice");
+            if (first) first.setAttribute("aria-pressed", "true");
+          }
+        }
+
+        /* ---------- complaint: multi-select + Other + intake fields ---------- */
+        function renderComplaintOptions() {
+          var list = $("complaint-list");
+          list.innerHTML = "";
+          var opts = (state.config && state.config.complaintOptions) || [];
+          opts.forEach(function (opt) {
+            var label = document.createElement("label");
+            label.className = "check-item";
+            var cb = document.createElement("input");
+            cb.type = "checkbox";
+            cb.value = opt;
+            label.appendChild(cb);
+            var span = document.createElement("span");
+            span.textContent = opt;
+            label.appendChild(span);
+            list.appendChild(label);
           });
         }
-        function typeMinutes() {
-          return state.type === "initial" ? state.settings.initialMinutes : state.settings.followupMinutes;
-        }
-        function typeName() {
-          return state.type === "initial" ? "初诊 First visit" : "复诊 Follow-up";
+        $("f-complaint-other").addEventListener("change", function () {
+          var t = $("f-complaint-other-text");
+          t.disabled = !this.checked;
+          if (!this.checked) t.value = "";
+        });
+
+        /*
+         * 把主诉多选 + Other + 问诊字段拼成一个字符串，存进 Sheet 的主诉列。
+         * 格式：选项用 "; " 连接；Other 写成 "Other: <text>"；
+         * 每个填了的问诊字段写成 "Label: <value>"，空字段跳过。
+         * 例：Back pain; Onset: 3 weeks ago; Cause: lifting; Severity: Moderate
+         */
+        function buildComplaintString() {
+          var parts = [];
+          document.querySelectorAll("#complaint-list input[type=checkbox]:checked").forEach(function (cb) {
+            parts.push(cb.value);
+          });
+          var otherText = $("f-complaint-other-text").value.trim();
+          if ($("f-complaint-other").checked && otherText) parts.push("Other: " + otherText);
+          var labeled = [
+            ["Onset", $("f-onset").value.trim()],
+            ["Cause", $("f-cause").value.trim()],
+            ["Triggers", $("f-triggers").value.trim()],
+            ["Severity", $("f-severity").value],
+            ["Nature", $("f-nature").value.trim()],
+            ["Relieving", $("f-relieving").value.trim()],
+            ["Medications", $("f-medications").value.trim()],
+            ["Surgery/accident history", $("f-surgery").value.trim()],
+            ["Treatment history", $("f-treatment").value.trim()]
+          ];
+          labeled.forEach(function (pair) {
+            if (pair[1]) parts.push(pair[0] + ": " + pair[1]);
+          });
+          return parts.join("; ");
         }
 
         /* ---------- step: dates ---------- */
@@ -508,7 +655,7 @@
           state.days = [];
           apiGet("dates", { doctor: state.doctor, clinic: state.clinic }).then(function (res) {
             if (!res || res.ok !== true) {
-              showError("加载日期失败：" + (res && res.error ? res.error : "请稍后再试。"));
+              showError("Failed to load dates: " + (res && res.error ? res.error : "please try again later."));
               return;
             }
             state.days = res.days || [];
@@ -520,10 +667,10 @@
               btn.className = "date-chip";
               btn.setAttribute("aria-pressed", "false");
               btn.dataset.iso = day.date;
-              btn.innerHTML = '<span class="wd">' + (day.date === today ? "今天" : (day.weekday || "")) + '</span>' +
+              btn.innerHTML = '<span class="wd">' + (day.date === today ? "Today" : wdShort(day.date)) + '</span>' +
                               '<span class="dm">' + (+parts[2]) + '</span>' +
-                              '<span class="mo">' + (+parts[1]) + '月</span>';
-              if (day.closed) { btn.disabled = true; btn.title = "这天休息"; }
+                              '<span class="mo">' + moShort(day.date) + '</span>';
+              if (day.closed) { btn.disabled = true; btn.title = "Closed on this day"; }
               btn.addEventListener("click", function () { selectDate(btn, day); });
               dateRow.appendChild(btn);
             });
@@ -533,18 +680,17 @@
               var d = state.days.find(function (x) { return x.date === first.dataset.iso; });
               selectDate(first, d);
             } else {
-              $("slot-note").textContent = "未来这些天这位医生在这家诊所都不出诊，请换一家诊所或稍后再看。";
+              $("slot-note").textContent = "This practitioner is not seeing patients at this location in the coming days. Please try another location or check back later.";
             }
           }).catch(function () {
-            showError("网络异常，日期没能加载出来，请刷新重试。");
+            showError("Network error. Dates could not be loaded. Please refresh and try again.");
           });
         }
         function selectDate(btn, day) {
           dateRow.querySelectorAll(".date-chip").forEach(function (c) { c.setAttribute("aria-pressed", "false"); });
           btn.setAttribute("aria-pressed", "true");
           state.dateISO = day.date;
-          var parts = day.date.split("-");
-          state.dateLabel = (+parts[1]) + "月" + (+parts[2]) + "日 " + (day.weekday || "");
+          state.dateLabel = fmtDateEn(day.date);
           state.slot = null;
           loadSlots();
           updateSummary();
@@ -555,24 +701,24 @@
         var slotNote = $("slot-note");
         function loadSlots() {
           slotGrid.innerHTML = "";
-          slotNote.textContent = "正在查可约时间…";
+          slotNote.textContent = "Checking available times…";
           apiGet("slots", {
-            doctor: state.doctor, clinic: state.clinic, type: state.type, date: state.dateISO
+            doctor: state.doctor, clinic: state.clinic, service: state.service, date: state.dateISO
           }).then(function (res) {
             slotGrid.innerHTML = "";
             if (!res || res.ok !== true) {
               slotNote.textContent = "";
-              showError("加载时段失败：" + (res && res.error ? res.error : "请稍后再试。"));
+              showError("Failed to load times: " + (res && res.error ? res.error : "please try again later."));
               return;
             }
             hideError();
             if (res.closed) {
-              slotNote.textContent = "这天休息，不可预约。";
+              slotNote.textContent = "Closed on this day.";
               return;
             }
             var slots = res.slots || [];
             if (slots.length === 0) {
-              slotNote.textContent = "这天已经约满了，请换一天。";
+              slotNote.textContent = "This day is fully booked. Please choose another day.";
               return;
             }
             /* v2 slots：[{time, available}]，available=false 的灰掉、不可点 */
@@ -586,7 +732,7 @@
               b.className = "slot";
               b.textContent = t;
               b.setAttribute("aria-pressed", "false");
-              if (!available) { b.disabled = true; b.title = "已被约"; }
+              if (!available) { b.disabled = true; b.title = "Taken"; }
               b.addEventListener("click", function () {
                 slotGrid.querySelectorAll(".slot").forEach(function (s2) { s2.setAttribute("aria-pressed", "false"); });
                 b.setAttribute("aria-pressed", "true");
@@ -596,12 +742,12 @@
               slotGrid.appendChild(b);
             });
             var info = CLINIC_INFO[state.clinic] || { label: state.clinic };
-            slotNote.textContent = info.label + " · " + state.dateLabel + " — " + typeName() + "约 " + typeMinutes() + " 分钟。" +
-              (anyAvailable ? "灰色为已约满。" : "这天已经约满了，请换一天。");
+            slotNote.textContent = info.label + " · " + state.dateLabel + " — " + serviceName() + " (" + serviceDisplay() + ")." +
+              (anyAvailable ? " Greyed-out times are taken." : " This day is fully booked. Please choose another day.");
           }).catch(function () {
             slotGrid.innerHTML = "";
             slotNote.textContent = "";
-            showError("网络异常，时段没能加载出来，请刷新重试。");
+            showError("Network error. Times could not be loaded. Please refresh and try again.");
           });
         }
 
@@ -611,11 +757,11 @@
         function updateSummary() {
           if (state.dateISO && state.slot) {
             var info = CLINIC_INFO[state.clinic] || { label: state.clinic };
-            summary.innerHTML = "已选：<b>" + state.doctor + "</b> · <b>" + info.label + "</b> · <b>" +
-              typeName() + "</b> · <b>" + state.dateLabel + " " + state.slot + "</b>";
+            summary.innerHTML = "Selected: <b>" + state.doctor + "</b> · <b>" + info.label + "</b> · <b>" +
+              serviceName() + " (" + serviceDisplay() + ") · $" + servicePrice() + "</b> · <b>" + state.dateLabel + " " + state.slot + "</b>";
             submitBtn.disabled = false;
           } else {
-            summary.textContent = "请先在上面选好日期和时间";
+            summary.textContent = "Please choose a date and time above";
             submitBtn.disabled = true;
           }
         }
@@ -628,7 +774,7 @@
           var name = $("f-name").value.trim();
           var phone = $("f-phone").value.trim();
           var email = $("f-email").value.trim();
-          var complaint = $("f-complaint").value.trim();
+          var complaint = buildComplaintString();
           var ok = true;
           function check(errId, valid) {
             $(errId).classList.toggle("show", !valid);
@@ -640,32 +786,32 @@
           if (!ok || !state.slot) return;
 
           submitBtn.disabled = true;
-          submitBtn.textContent = "正在确认…";
+          submitBtn.textContent = "Confirming…";
           apiPost({
             action: "book",
-            doctor: state.doctor, clinic: state.clinic, type: state.type,
+            doctor: state.doctor, clinic: state.clinic, service: state.service,
             date: state.dateISO, start: state.slot,
             name: name, phone: phone, email: email, complaint: complaint
           }).then(function (res) {
             submitBtn.disabled = false;
-            submitBtn.textContent = "确认预约 Confirm booking";
+            submitBtn.textContent = "Confirm booking";
             if (!res || res.ok !== true) {
-              var err = res && res.error ? res.error : "预约失败，请稍后再试。";
+              var err = res && res.error ? res.error : "booking failed. Please try again later.";
               if (err === "slot_taken") {
-                showError("这个时段刚刚被别人约走了，请重新选一个时间。");
+                showError("This time was just taken by someone else. Please choose another time.");
                 state.slot = null;
                 loadSlots();
                 updateSummary();
               } else {
-                showError("预约失败：" + err);
+                showError("Booking failed: " + err);
               }
               return;
             }
             showConfirmation(res, { name: name, phone: phone, email: email, complaint: complaint });
           }).catch(function () {
             submitBtn.disabled = false;
-            submitBtn.textContent = "确认预约 Confirm booking";
-            showError("网络异常，预约没有提交成功，请再试一次。");
+            submitBtn.textContent = "Confirm booking";
+            showError("Network error. Your booking was not submitted. Please try again.");
           });
         });
 
@@ -675,15 +821,15 @@
           var cc = $("confirm-card");
           cc.classList.add("show");
           var info = CLINIC_INFO[state.clinic] || { label: state.clinic, addr: "" };
-          var end = addMinutes(state.slot, typeMinutes());
-          $("confirm-title").textContent = patient.name + "，你的预约已经记下了";
+          var end = addMinutes(state.slot, serviceMinutes());
+          $("confirm-title").textContent = patient.name + ", your booking is confirmed";
           var rows = [
-            ["医生", state.doctor],
-            ["诊所", info.label],
-            ["地址", info.addr],
-            ["类型", typeName() + "（约 " + typeMinutes() + " 分钟）"],
-            ["时间", state.dateLabel + " " + state.slot + " – " + end],
-            ["确认发至", patient.email]
+            ["Practitioner", state.doctor],
+            ["Location", info.label],
+            ["Address", info.addr],
+            ["Service", serviceName() + " (" + serviceDisplay() + ") · $" + servicePrice()],
+            ["Time", state.dateLabel + " " + state.slot + " – " + end],
+            ["Confirmation sent to", patient.email]
           ];
           var tbody = $("confirm-rows");
           tbody.innerHTML = "";
@@ -699,31 +845,22 @@
           var link = $("manage-link");
           if (manageUrl) {
             link.href = manageUrl;
-            link.textContent = "管理我的预约（改期 / 取消）";
+            link.textContent = "Manage my booking (reschedule / cancel)";
           } else {
             link.removeAttribute("href");
-            link.textContent = "管理链接将随确认邮件发到您的邮箱";
+            link.textContent = "The manage link will be sent to your email with the confirmation";
           }
 
           $("mail-patient").textContent =
-            "主题：预约确认 — " + state.dateLabel + " " + state.slot + "\n\n" +
+            "Subject: Appointment confirmed — " + state.dateLabel + " " + state.slot + "\n\n" +
             "Hi " + patient.name + ",\n\n" +
             "Your appointment is confirmed:\n" +
-            "• " + typeName() + " with " + state.doctor + " at Harmony TCM Wellness (" + info.label + ")\n" +
+            "• " + serviceName() + " at Harmony TCM Wellness (" + state.clinic + ")\n" +
             "• " + info.addr + "\n" +
-            "• " + state.dateLabel + " " + state.slot + " – " + end + "\n\n" +
+            "• " + state.dateLabel + " " + state.slot + "\n\n" +
             "Please arrive a few minutes early for your first visit.\n" +
-            "Need to change or cancel? " + (manageUrl ? manageUrl : "Use the link in this email.") + "\n\n" +
+            "Need to change or cancel? Use this link: " + (manageUrl || "Use the link in this email.") + "\n\n" +
             "— Youwei Feng Acupuncture & TCM Clinic";
-
-          $("mail-clinic").textContent =
-            "主题：新预约 — " + patient.name + " · " + state.dateLabel + " " + state.slot + "\n\n" +
-            "病人：" + patient.name + "（" + typeName() + "）\n" +
-            "医生：" + state.doctor + "\n" +
-            "诊所：" + info.label + "\n" +
-            "时间：" + state.dateLabel + " " + state.slot + " – " + end + "\n" +
-            "电话：" + patient.phone + "　邮箱：" + patient.email + "\n" +
-            "主诉：" + (patient.complaint || "（未填）");
 
           cc.scrollIntoView({ behavior: "smooth", block: "start" });
         }
@@ -732,6 +869,7 @@
           $("confirm-card").classList.remove("show");
           $("booking-flow").classList.remove("hidden");
           form.reset();
+          $("f-complaint-other-text").disabled = true;
           state.slot = null;
           hideError();
           if (state.dateISO) loadSlots();

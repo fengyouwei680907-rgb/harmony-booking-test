@@ -1,11 +1,11 @@
 <!doctype html>
-<html lang="zh-CN">
+<html lang="en">
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
     <meta name="color-scheme" content="light dark" />
     <link rel="icon" href="data:," />
-    <title>改期 / 取消预约 · Harmony TCM Wellness</title>
+    <title>Reschedule / Cancel · Harmony TCM Wellness</title>
     <style>
       button, [role="button"], select, summary, input:not([type="checkbox"], [type="radio"]) { min-height: 2.25rem; }
 
@@ -49,14 +49,13 @@
         margin: 0;
         background: var(--bg);
         color: var(--ink);
-        font-family: "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", "Noto Sans SC", system-ui, sans-serif;
+        font-family: system-ui, -apple-system, "Segoe UI", sans-serif;
         line-height: 1.55;
         -webkit-font-smoothing: antialiased;
       }
       .wrap { max-width: 880px; margin: 0 auto; padding: 20px 16px 64px; }
 
       .brand { text-align: center; padding: 18px 0 6px; }
-      .brand .cn { font-size: 15px; letter-spacing: .35em; color: var(--ink-soft); }
       .brand h1 { margin: 4px 0 2px; font-size: 30px; font-weight: 700; letter-spacing: .02em; }
       .brand .en { font-size: 13px; color: var(--ink-soft); letter-spacing: .08em; }
       .brand .sub { margin-top: 10px; font-size: 14px; color: var(--ink-soft); }
@@ -141,48 +140,47 @@
     <div class="wrap">
 
       <header class="brand">
-        <div class="cn">有 为 医 馆</div>
         <h1>Harmony TCM Wellness</h1>
         <div class="en">YOUWEI FENG ACUPUNCTURE &amp; TCM CLINIC</div>
-        <p class="sub">改期 / 取消预约 · Reschedule or cancel</p>
+        <p class="sub">Reschedule or cancel</p>
         <div class="err-banner" id="err-banner" role="alert"></div>
       </header>
 
-      <p class="loading-note" id="loading-note" style="text-align:center;">正在查找您的预约…</p>
+      <p class="loading-note" id="loading-note" style="text-align:center;">Looking up your booking…</p>
 
       <div id="manage-view" class="hidden">
         <div class="card" id="detail-card">
-          <span class="ok-badge" id="status-badge">预约详情</span>
+          <span class="ok-badge" id="status-badge">Booking details</span>
           <h2 id="detail-title" style="margin-top:12px;"></h2>
           <table class="detail-table"><tbody id="detail-rows"></tbody></table>
-          <p style="font-size:14px;color:var(--ink-soft);" id="cancelled-note" class="hidden">这条预约已经取消了。如需重新约时间，请回预约页重新预约。</p>
+          <p style="font-size:14px;color:var(--ink-soft);" id="cancelled-note" class="hidden">This booking has been cancelled. To book again, please go back to the booking page.</p>
         </div>
 
         <div class="card hidden" id="reschedule-card">
-          <h2>改期到新时间 · Pick a new time</h2>
+          <h2>Pick a new time</h2>
           <p style="font-size:14px;color:var(--ink-soft);margin-top:0;" id="reschedule-scope"></p>
-          <div class="date-row" id="date-row" aria-label="选择新日期"></div>
-          <div class="slot-grid" id="slot-grid" aria-label="选择新时间"></div>
+          <div class="date-row" id="date-row" aria-label="Choose a new date"></div>
+          <div class="slot-grid" id="slot-grid" aria-label="Choose a new time"></div>
           <p class="slot-note" id="slot-note"></p>
-          <p class="summary-line" id="summary-line">请先在上面选好新日期和时间</p>
-          <button type="button" class="submit-btn" id="reschedule-btn" disabled>确认改期</button>
-          <p class="loading-note" id="reschedule-ok" style="color:var(--accent);display:none;">✓ 改期成功，确认邮件已发到您的邮箱。</p>
+          <p class="summary-line" id="summary-line">Please choose a new date and time above</p>
+          <button type="button" class="submit-btn" id="reschedule-btn" disabled>Confirm reschedule</button>
+          <p class="loading-note" id="reschedule-ok" style="color:var(--accent);display:none;">✓ Rescheduled. A confirmation email has been sent to you.</p>
         </div>
 
         <div class="card hidden" id="cancel-card">
-          <h2>取消这次预约 · Cancel this booking</h2>
-          <p style="font-size:14.5px;">取消后这个时段会重新开放给别人约。如需再约，请回预约页重新选时间。</p>
-          <button type="button" class="danger-btn" id="cancel-btn">取消这次预约</button>
+          <h2>Cancel this booking</h2>
+          <p style="font-size:14.5px;">After cancelling, this time will open up for others to book. To book again, please go back to the booking page.</p>
+          <button type="button" class="danger-btn" id="cancel-btn">Cancel this booking</button>
         </div>
 
         <p style="text-align:center;">
-          <a class="ghost-btn" href="booking.html" style="text-decoration:none;display:inline-block;">回预约页</a>
+          <a class="ghost-btn" href="booking.html" style="text-decoration:none;display:inline-block;">Back to booking page</a>
         </p>
       </div>
 
       <footer>
         Harmony TCM Wellness · London: 279 Wharncliffe Rd N #220 · Goderich: 62A West St<br />
-        有问题请电话联系诊所。
+        Questions? Please call the clinic.
       </footer>
     </div>
 
@@ -194,9 +192,11 @@
         var BACKEND_URL = "https://script.google.com/macros/s/AKfycbxiPF62d6hK5-AaR4V6MIplkgeOIGWd7mfRoe1Po_zZndhgjKqMMliJACjB7sVa7cqPCQ/exec";
 
         var CLINIC_INFO = {
-          London:   { label: "伦敦 London",   addr: "279 Wharncliffe Rd N, Unit 220, London" },
-          Goderich: { label: "Goderich",     addr: "62A West St, Goderich" }
+          London:   { label: "London",     addr: "279 Wharncliffe Rd N, Unit 220, London" },
+          Goderich: { label: "Goderich",   addr: "62A West St, Goderich" }
         };
+        var WD_EN = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
+        var MO_EN = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
 
         var token = "";
         var booking = null;
@@ -207,6 +207,15 @@
           return new Intl.DateTimeFormat("en-CA", {
             timeZone: "America/Toronto", year: "numeric", month: "2-digit", day: "2-digit"
           }).format(new Date());
+        }
+        function wdShort(iso) {
+          var p = iso.split("-");
+          return WD_EN[new Date(+p[0], +p[1] - 1, +p[2]).getDay()];
+        }
+        function moShort(iso) { return MO_EN[+iso.split("-")[1] - 1]; }
+        function fmtDateEn(iso) {
+          var p = iso.split("-");
+          return wdShort(iso) + ", " + MO_EN[+p[1] - 1] + " " + (+p[2]) + ", " + (+p[0]);
         }
         function showError(msg) {
           var b = $("err-banner");
@@ -229,31 +238,27 @@
             body: JSON.stringify(body)
           }).then(function (r) { return r.json(); });
         }
-        function typeLabel(t) {
-          return t === "initial" ? "初诊 First visit" : t === "follow" ? "复诊 Follow-up" : (t || "");
-        }
-        function dateLabel(iso, weekday) {
-          var p = iso.split("-");
-          return (+p[1]) + "月" + (+p[2]) + "日" + (weekday ? " " + weekday : "");
-        }
+        /* 服务名直接按表里存的英文原样显示，不做映射 */
+        function typeLabel(t) { return t || ""; }
+        function dateLabel(iso) { return fmtDateEn(iso); }
 
         /* ---------- init ---------- */
         function init() {
           token = new URLSearchParams(window.location.search).get("token") || "";
           if (!BACKEND_URL || BACKEND_URL.indexOf("___") >= 0) {
             $("loading-note").textContent = "";
-            showError("系统正在准备中，请稍后再试，或直接电话联系诊所。");
+            showError("The system is being set up. Please try again later or call the clinic.");
             return;
           }
           if (!token) {
             $("loading-note").textContent = "";
-            showError("这个链接不完整（缺少 token）。请点确认邮件里的完整链接，或电话联系诊所。");
+            showError("This link is incomplete (missing token). Please use the full link in the confirmation email, or call the clinic.");
             return;
           }
           apiGet("manage", { token: token }).then(function (res) {
             $("loading-note").textContent = "";
             if (!res || res.ok !== true) {
-              showError("找不到这条预约：" + (res && res.error ? res.error : "链接可能已失效，请电话联系诊所。"));
+              showError("Booking not found: " + (res && res.error ? res.error : "the link may have expired. Please call the clinic."));
               return;
             }
             booking = res.booking;
@@ -267,7 +272,7 @@
             }
           }).catch(function () {
             $("loading-note").textContent = "";
-            showError("网络异常，请刷新重试，或电话联系诊所。");
+            showError("Network error. Please refresh and try again, or call the clinic.");
           });
         }
 
@@ -281,17 +286,17 @@
           var info = CLINIC_INFO[b.clinic] || { label: b.clinic || "", addr: "" };
           var cancelled = isCancelled(b);
           var badge = $("status-badge");
-          badge.textContent = cancelled ? "已取消" : "预约详情";
+          badge.textContent = cancelled ? "Cancelled" : "Booking details";
           if (cancelled) badge.classList.add("cancelled");
-          $("detail-title").textContent = (b.name || "") + "，您的预约";
+          $("detail-title").textContent = (b.name || "") + "'s booking";
           var rows = [
-            ["医生", b.doctor || ""],
-            ["诊所", info.label],
-            ["地址", info.addr],
-            ["类型", typeLabel(b.type)],
-            ["时间", dateLabel(b.date, b.weekday) + " " + (b.start || "") + (b.end ? " – " + b.end : "")],
-            ["电话", b.phone || ""],
-            ["邮箱", b.email || ""]
+            ["Practitioner", b.doctor || ""],
+            ["Location", info.label],
+            ["Address", info.addr],
+            ["Service", typeLabel(b.type)],
+            ["Time", dateLabel(b.date) + " " + (b.start || "") + (b.end ? " – " + b.end : "")],
+            ["Phone", b.phone || ""],
+            ["Email", b.email || ""]
           ];
           var tbody = $("detail-rows");
           tbody.innerHTML = "";
@@ -305,7 +310,7 @@
           });
           $("cancelled-note").classList.toggle("hidden", !cancelled);
           var scope = $("reschedule-scope");
-          if (scope) scope.textContent = "医生与诊所不变（" + (b.doctor || "") + " · " + info.label + "），只改日期和时间。";
+          if (scope) scope.textContent = "Practitioner and location stay the same (" + (b.doctor || "") + " · " + info.label + "). Only the date and time change.";
         }
 
         /* ---------- reschedule: dates + slots（复用 booking 页的逻辑） ---------- */
@@ -316,7 +321,7 @@
           $("slot-note").textContent = "";
           apiGet("dates", { doctor: booking.doctor, clinic: booking.clinic }).then(function (res) {
             if (!res || res.ok !== true) {
-              showError("加载日期失败：" + (res && res.error ? res.error : "请稍后再试。"));
+              showError("Failed to load dates: " + (res && res.error ? res.error : "please try again later."));
               return;
             }
             state.days = res.days || [];
@@ -328,10 +333,10 @@
               btn.className = "date-chip";
               btn.setAttribute("aria-pressed", "false");
               btn.dataset.iso = day.date;
-              btn.innerHTML = '<span class="wd">' + (day.date === today ? "今天" : (day.weekday || "")) + '</span>' +
+              btn.innerHTML = '<span class="wd">' + (day.date === today ? "Today" : wdShort(day.date)) + '</span>' +
                               '<span class="dm">' + (+parts[2]) + '</span>' +
-                              '<span class="mo">' + (+parts[1]) + '月</span>';
-              if (day.closed) { btn.disabled = true; btn.title = "这天休息"; }
+                              '<span class="mo">' + moShort(day.date) + '</span>';
+              if (day.closed) { btn.disabled = true; btn.title = "Closed on this day"; }
               btn.addEventListener("click", function () { selectDate(btn, day); });
               dateRow.appendChild(btn);
             });
@@ -340,17 +345,17 @@
               var d = state.days.find(function (x) { return x.date === first.dataset.iso; });
               selectDate(first, d);
             } else {
-              $("slot-note").textContent = "未来这些天这位医生在这家诊所都不出诊，请电话联系诊所改期。";
+              $("slot-note").textContent = "This practitioner is not seeing patients at this location in the coming days. Please call the clinic to reschedule.";
             }
           }).catch(function () {
-            showError("网络异常，日期没能加载出来，请刷新重试。");
+            showError("Network error. Dates could not be loaded. Please refresh and try again.");
           });
         }
         function selectDate(btn, day) {
           dateRow.querySelectorAll(".date-chip").forEach(function (c) { c.setAttribute("aria-pressed", "false"); });
           btn.setAttribute("aria-pressed", "true");
           state.dateISO = day.date;
-          state.dateLabel = dateLabel(day.date, day.weekday);
+          state.dateLabel = dateLabel(day.date);
           state.slot = null;
           loadSlots();
           updateSummary();
@@ -360,24 +365,24 @@
         var slotNote = $("slot-note");
         function loadSlots() {
           slotGrid.innerHTML = "";
-          slotNote.textContent = "正在查可约时间…";
+          slotNote.textContent = "Checking available times…";
           apiGet("slots", {
-            doctor: booking.doctor, clinic: booking.clinic, type: booking.type, date: state.dateISO
+            doctor: booking.doctor, clinic: booking.clinic, service: booking.type, date: state.dateISO
           }).then(function (res) {
             slotGrid.innerHTML = "";
             if (!res || res.ok !== true) {
               slotNote.textContent = "";
-              showError("加载时段失败：" + (res && res.error ? res.error : "请稍后再试。"));
+              showError("Failed to load times: " + (res && res.error ? res.error : "please try again later."));
               return;
             }
             hideError();
             if (res.closed) {
-              slotNote.textContent = "这天休息，不可预约。";
+              slotNote.textContent = "Closed on this day.";
               return;
             }
             var slots = res.slots || [];
             if (slots.length === 0) {
-              slotNote.textContent = "这天已经约满了，请换一天。";
+              slotNote.textContent = "This day is fully booked. Please choose another day.";
               return;
             }
             /* v2 slots：[{time, available}]，available=false 的灰掉、不可点 */
@@ -391,7 +396,7 @@
               b.className = "slot";
               b.textContent = t;
               b.setAttribute("aria-pressed", "false");
-              if (!available) { b.disabled = true; b.title = "已被约"; }
+              if (!available) { b.disabled = true; b.title = "Taken"; }
               b.addEventListener("click", function () {
                 slotGrid.querySelectorAll(".slot").forEach(function (s2) { s2.setAttribute("aria-pressed", "false"); });
                 b.setAttribute("aria-pressed", "true");
@@ -400,12 +405,12 @@
               });
               slotGrid.appendChild(b);
             });
-            slotNote.textContent = state.dateLabel + " — 灰色为已约满。" +
-              (anyAvailable ? "" : "这天已经约满了，请换一天。");
+            slotNote.textContent = state.dateLabel + " — Greyed-out times are taken." +
+              (anyAvailable ? "" : " This day is fully booked. Please choose another day.");
           }).catch(function () {
             slotGrid.innerHTML = "";
             slotNote.textContent = "";
-            showError("网络异常，时段没能加载出来，请刷新重试。");
+            showError("Network error. Times could not be loaded. Please refresh and try again.");
           });
         }
 
@@ -413,10 +418,10 @@
         var rescheduleBtn = $("reschedule-btn");
         function updateSummary() {
           if (state.dateISO && state.slot) {
-            summary.innerHTML = "新时间：<b>" + state.dateLabel + " " + state.slot + "</b>";
+            summary.innerHTML = "New time: <b>" + state.dateLabel + " " + state.slot + "</b>";
             rescheduleBtn.disabled = false;
           } else {
-            summary.textContent = "请先在上面选好新日期和时间";
+            summary.textContent = "Please choose a new date and time above";
             rescheduleBtn.disabled = true;
           }
         }
@@ -424,25 +429,25 @@
         rescheduleBtn.addEventListener("click", function () {
           if (!state.dateISO || !state.slot) return;
           if (state.dateISO === booking.date && state.slot === booking.start) {
-            showError("新时间跟原来一样，不用改。");
+            showError("The new time is the same as the current one.");
             return;
           }
           hideError();
           rescheduleBtn.disabled = true;
-          rescheduleBtn.textContent = "正在改期…";
+          rescheduleBtn.textContent = "Rescheduling…";
           apiPost({ action: "reschedule", token: token, date: state.dateISO, start: state.slot })
             .then(function (res) {
               rescheduleBtn.disabled = false;
-              rescheduleBtn.textContent = "确认改期";
+              rescheduleBtn.textContent = "Confirm reschedule";
               if (!res || res.ok !== true) {
-                var err = res && res.error ? res.error : "改期失败，请稍后再试。";
+                var err = res && res.error ? res.error : "rescheduling failed. Please try again later.";
                 if (err === "slot_taken") {
-                  showError("这个时段刚刚被别人约走了，请重新选一个时间。");
+                  showError("This time was just taken by someone else. Please choose another time.");
                   state.slot = null;
                   loadSlots();
                   updateSummary();
                 } else {
-                  showError("改期失败：" + err);
+                  showError("Rescheduling failed: " + err);
                 }
                 return;
               }
@@ -451,12 +456,12 @@
               booking.end = (res && res.end) || "";
               renderDetail();
               $("reschedule-ok").style.display = "block";
-              $("reschedule-ok").textContent = "✓ 改期成功，新时间是 " + state.dateLabel + " " + state.slot + "，确认邮件已发到您的邮箱。";
+              $("reschedule-ok").textContent = "✓ Rescheduled to " + state.dateLabel + " " + state.slot + ". A confirmation email has been sent to you.";
             })
             .catch(function () {
               rescheduleBtn.disabled = false;
-              rescheduleBtn.textContent = "确认改期";
-              showError("网络异常，改期没有提交成功，请再试一次。");
+              rescheduleBtn.textContent = "Confirm reschedule";
+              showError("Network error. Your reschedule was not submitted. Please try again.");
             });
         });
 
@@ -467,20 +472,20 @@
           var btn = $("cancel-btn");
           if (!btn.dataset.armed) {
             btn.dataset.armed = "1";
-            btn.textContent = "再点一次确认取消";
+            btn.textContent = "Tap again to confirm cancellation";
             setTimeout(function () {
-              if (btn.dataset.armed) { delete btn.dataset.armed; btn.textContent = "取消这次预约"; }
+              if (btn.dataset.armed) { delete btn.dataset.armed; btn.textContent = "Cancel this booking"; }
             }, 5000);
             return;
           }
           delete btn.dataset.armed;
-          btn.textContent = "取消这次预约";
+          btn.textContent = "Cancel this booking";
           hideError();
           btn.disabled = true;
           apiPost({ action: "cancel", token: token }).then(function (res) {
             if (!res || res.ok !== true) {
               btn.disabled = false;
-              showError("取消失败：" + (res && res.error ? res.error : "请稍后再试，或电话联系诊所。"));
+              showError("Cancellation failed: " + (res && res.error ? res.error : "please try again later, or call the clinic."));
               return;
             }
             booking.status = "已取消";
@@ -490,7 +495,7 @@
             window.scrollTo({ top: 0, behavior: "smooth" });
           }).catch(function () {
             btn.disabled = false;
-            showError("网络异常，取消没有提交成功，请再试一次。");
+            showError("Network error. Your cancellation was not submitted. Please try again.");
           });
         });
 

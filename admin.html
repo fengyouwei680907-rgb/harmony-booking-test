@@ -454,8 +454,9 @@
           });
         }
 
+        /* 服务名直接按表里存的英文原样显示，不做映射 */
         function typeLabel(t) {
-          return t === "initial" ? "初诊" : t === "follow" ? "复诊" : (t || "");
+          return t || "";
         }
         function renderBookings() {
           var list = $("appt-list");
