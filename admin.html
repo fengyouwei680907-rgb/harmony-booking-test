@@ -492,6 +492,7 @@
             if (b.phone) meta.push("电话 " + b.phone);
             if (b.email) meta.push("邮箱 " + b.email);
             meta.push("主诉：" + (b.complaint || "（未填）"));
+            if (b.promoCode) meta.push("优惠码 " + b.promoCode + " · 应付 $" + b.finalPrice);
             div.querySelector(".meta").textContent = meta.join("　");
             var ta = document.createElement("textarea");
             ta.placeholder = "例：针后反应、上次处方、注意事项…";

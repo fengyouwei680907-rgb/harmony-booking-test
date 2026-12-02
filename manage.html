@@ -298,6 +298,10 @@
             ["Phone", b.phone || ""],
             ["Email", b.email || ""]
           ];
+          if (b.promoCode) rows.push(["Promo code", b.promoCode]);
+          if (b.finalPrice != null && b.finalPrice !== "" && Number(b.finalPrice) > 0) {
+            rows.push(["Amount to pay", "$" + Number(b.finalPrice) + (b.promoCode ? " (10% off)" : "")]);
+          }
           var tbody = $("detail-rows");
           tbody.innerHTML = "";
           rows.forEach(function (r) {

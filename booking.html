@@ -157,6 +157,12 @@
       @media (max-width: 560px) { .two-col { grid-template-columns: 1fr; } }
       .err { color: var(--danger); font-size: 13.5px; margin-top: 4px; display: none; }
       .err.show { display: block; }
+      .promo-row { display: flex; gap: 8px; }
+      .promo-row input { flex: 1; min-width: 0; }
+      .promo-row .ghost-btn { flex: none; }
+      .promo-msg { font-size: 13.5px; margin: 6px 0 0; min-height: 18px; }
+      .promo-msg.ok { color: var(--accent); }
+      .promo-msg.err { color: var(--danger); }
 
       .submit-btn {
         width: 100%; padding: 14px; border: none; border-radius: var(--radius);
@@ -306,6 +312,14 @@
               <label for="f-treatment">Previous treatments for this problem</label>
               <input id="f-treatment" type="text" placeholder="e.g. physiotherapy in 2024" />
             </div>
+            <div class="field">
+              <label for="f-promo">Promo code <span class="opt">(optional)</span></label>
+              <div class="promo-row">
+                <input id="f-promo" type="text" placeholder="e.g. HARMONY-AB20261201" autocomplete="off" />
+                <button type="button" class="ghost-btn" id="promo-apply">Apply</button>
+              </div>
+              <p class="promo-msg" id="promo-msg" aria-live="polite"></p>
+            </div>
             <p class="summary-line" id="summary-line">Please choose a date and time above</p>
             <button type="submit" class="submit-btn" id="submit-btn" disabled>Confirm booking</button>
           </form>
@@ -365,7 +379,8 @@
           doctor: null, clinic: null, service: null,  // service 为服务 id
           days: [],             // dates 接口返回 [{date, weekday, closed}]
           dateISO: null, dateLabel: "",
-          slot: null
+          slot: null,
+          promo: null           // 已验证通过的优惠码 {code, originalPrice, finalPrice}，否则 null
         };
 
         var $ = function (id) { return document.getElementById(id); };
@@ -577,6 +592,7 @@
                 if (state.service !== s.id) {
                   state.service = s.id;
                   state.slot = null;
+                  clearPromo();
                   if (state.dateISO) loadSlots();
                   updateSummary();
                 }
@@ -646,6 +662,55 @@
           return parts.join("; ");
         }
 
+        /* ---------- promo code（可选；只按格式 + 日期窗口校验，后端不查码表） ---------- */
+        /* 服务或日期变了，已验证的码失效（输入框里的码留着，病人可点 Apply 重新验证）。 */
+        function clearPromo() {
+          state.promo = null;
+          var m = $("promo-msg");
+          if (m) { m.textContent = ""; m.className = "promo-msg"; }
+        }
+        function promoErrorText(err) {
+          if (err === "expired") return "This code has expired. Codes are valid for one week.";
+          if (err === "not_yet_valid") return "This code isn't valid yet.";
+          if (err === "invalid_service") return "Please choose a service first.";
+          return "That code doesn't look right. Promo codes look like HARMONY-AB20261201.";
+        }
+        $("promo-apply").addEventListener("click", function () {
+          var msg = $("promo-msg");
+          var code = $("f-promo").value.trim();
+          if (!state.service || !state.dateISO) {
+            state.promo = null;
+            msg.textContent = "Please choose a service first.";
+            msg.className = "promo-msg err";
+            return;
+          }
+          msg.textContent = "Checking code…";
+          msg.className = "promo-msg";
+          apiGet("validatePromo", { code: code, service: state.service, date: state.dateISO }).then(function (res) {
+            if (!res || res.ok !== true) {
+              state.promo = null;
+              msg.textContent = promoErrorText(res && res.error);
+              msg.className = "promo-msg err";
+              return;
+            }
+            if (!res.valid) {
+              state.promo = null;
+              msg.textContent = promoErrorText(res.error);
+              msg.className = "promo-msg err";
+              updateSummary();
+              return;
+            }
+            state.promo = { code: code.toUpperCase(), originalPrice: res.originalPrice, finalPrice: res.finalPrice };
+            msg.textContent = "Promo applied: 10% off — $" + res.originalPrice + " → $" + res.finalPrice;
+            msg.className = "promo-msg ok";
+            updateSummary();
+          }).catch(function () {
+            state.promo = null;
+            msg.textContent = "Couldn't check the code. Please try again, or continue without a code.";
+            msg.className = "promo-msg err";
+          });
+        });
+
         /* ---------- step: dates ---------- */
         var dateRow = $("date-row");
         function loadDates() {
@@ -692,6 +757,7 @@
           state.dateISO = day.date;
           state.dateLabel = fmtDateEn(day.date);
           state.slot = null;
+          clearPromo();
           loadSlots();
           updateSummary();
         }
@@ -763,8 +829,10 @@
         function updateSummary() {
           if (state.dateISO && state.slot) {
             var info = CLINIC_INFO[state.clinic] || { label: state.clinic };
+            var price = state.promo ? state.promo.finalPrice : servicePrice();
             summary.innerHTML = "Selected: <b>" + state.doctor + "</b> · <b>" + info.label + "</b> · <b>" +
-              serviceName() + " (" + serviceDisplay() + ") · $" + servicePrice() + "</b> · <b>" + state.dateLabel + " " + state.slot + "</b>";
+              serviceName() + " (" + serviceDisplay() + ") · $" + price +
+              (state.promo ? " (10% off)" : "") + "</b> · <b>" + state.dateLabel + " " + state.slot + "</b>";
             submitBtn.disabled = false;
           } else {
             summary.textContent = "Please choose a date and time above";
@@ -793,12 +861,15 @@
 
           submitBtn.disabled = true;
           submitBtn.textContent = "Confirming…";
-          apiPost({
+          var bookBody = {
             action: "book",
             doctor: state.doctor, clinic: state.clinic, service: state.service,
             date: state.dateISO, start: state.slot,
             name: name, phone: phone, email: email, complaint: complaint
-          }).then(function (res) {
+          };
+          /* 只有验证通过的优惠码才随单提交；没码、没验证、验证失败都不传。 */
+          if (state.promo) bookBody.promoCode = state.promo.code;
+          apiPost(bookBody).then(function (res) {
             submitBtn.disabled = false;
             submitBtn.textContent = "Confirm booking";
             if (!res || res.ok !== true) {
@@ -808,6 +879,9 @@
                 state.slot = null;
                 loadSlots();
                 updateSummary();
+              } else if (err === "invalid_format" || err === "expired" || err === "not_yet_valid") {
+                clearPromo();
+                showError(promoErrorText(err));
               } else {
                 showError("Booking failed: " + err);
               }
@@ -829,14 +903,17 @@
           var info = CLINIC_INFO[state.clinic] || { label: state.clinic, addr: "" };
           var end = addMinutes(state.slot, serviceMinutes());
           $("confirm-title").textContent = patient.name + ", your booking is confirmed";
+          var payPrice = (res.finalPrice != null && res.finalPrice !== "") ? res.finalPrice : servicePrice();
           var rows = [
             ["Practitioner", state.doctor],
             ["Location", info.label],
             ["Address", info.addr],
-            ["Service", serviceName() + " (" + serviceDisplay() + ") · $" + servicePrice()],
+            ["Service", serviceName() + " (" + serviceDisplay() + ") · $" + payPrice],
             ["Time", state.dateLabel + " " + state.slot + " – " + end],
             ["Confirmation sent to", patient.email]
           ];
+          if (res.promoCode) rows.push(["Promo code", res.promoCode]);
+          rows.push(["Amount to pay", "$" + payPrice + (res.promoCode ? " (10% off)" : "")]);
           var tbody = $("confirm-rows");
           tbody.innerHTML = "";
           rows.forEach(function (r) {
@@ -864,6 +941,9 @@
             "• " + serviceName() + " at Harmony TCM Wellness (" + state.clinic + ")\n" +
             "• " + info.addr + "\n" +
             "• " + state.dateLabel + " " + state.slot + "\n\n" +
+            (res.promoCode ?
+              "Amount to pay at the clinic: $" + payPrice + " (10% off with promo code " + res.promoCode + ")\n\n" :
+              "Amount to pay at the clinic: $" + payPrice + "\n\n") +
             "Please arrive a few minutes early for your first visit.\n" +
             "Need to change or cancel? Use this link: " + (manageUrl || "Use the link in this email.") + "\n\n" +
             "— Youwei Feng Acupuncture & TCM Clinic";
@@ -877,6 +957,7 @@
           form.reset();
           $("f-complaint-other-text").disabled = true;
           state.slot = null;
+          clearPromo();
           hideError();
           if (state.dateISO) loadSlots();
           updateSummary();
