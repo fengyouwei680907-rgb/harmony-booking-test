@@ -164,6 +164,37 @@
 
       footer { text-align: center; color: var(--ink-soft); font-size: 13px; margin-top: 30px; }
       .hidden { display: none !important; }
+
+      /* v7：病历与问卷 */
+      .v7-row { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin-top: 10px; }
+      .form-status { display: flex; flex-wrap: wrap; gap: 6px; }
+      .form-tag {
+        font-size: 12.5px; border-radius: 999px; padding: 3px 10px;
+        border: 1.5px solid var(--line); background: var(--surface);
+        color: var(--ink-soft); font: inherit;
+      }
+      button.form-tag.done { border-color: var(--accent); color: var(--accent); cursor: pointer; font-weight: 700; }
+      .note-btn {
+        padding: 7px 16px; border-radius: 999px; border: 1.5px solid var(--accent);
+        background: var(--accent); color: var(--accent-ink);
+        font-weight: 700; cursor: pointer; font: inherit; font-size: 13.5px;
+      }
+      .note-modal { max-width: 680px; max-height: 88vh; overflow-y: auto; }
+      .type-toggle { display: flex; gap: 8px; margin-bottom: 12px; }
+      .type-toggle button {
+        flex: 1; padding: 9px 10px; border-radius: 10px; border: 1.5px solid var(--line);
+        background: var(--surface); color: var(--ink); font: inherit; font-size: 14.5px; cursor: pointer;
+      }
+      .type-toggle button.on { border-color: var(--accent); background: var(--accent-soft); color: var(--accent); font-weight: 700; }
+      .note-sec { font-size: 15px; font-weight: 700; margin: 18px 0 8px; padding-top: 12px; border-top: 1px solid var(--line); }
+      .note-sec:first-of-type { margin-top: 6px; padding-top: 0; border-top: none; }
+      .check-grid { display: flex; flex-wrap: wrap; gap: 4px 16px; }
+      .check-grid label { display: flex; align-items: center; gap: 6px; font-weight: 400; font-size: 14px; margin: 0; }
+      .check-grid input { width: auto; min-height: 0; }
+      .note-modal .field { margin-bottom: 12px; }
+      .form-view-dl { margin: 0; }
+      .form-view-dl dt { font-weight: 700; font-size: 13.5px; margin-top: 10px; }
+      .form-view-dl dd { margin: 2px 0 0; font-size: 14.5px; white-space: pre-wrap; word-break: break-word; }
     </style>
   </head>
   <body>
@@ -265,7 +296,8 @@
         <h2 style="margin:0 0 8px;font-size:17px;">后台能做的事</h2>
         <ul class="flow-list">
           <li>按天看两家店的预约，谁约了几点、哪位医生、初诊还是复诊，一眼看清；</li>
-          <li>每条预约下面有<b>病历备注栏</b>，随手记一句，下次复诊前能翻出来；</li>
+          <li>每条预约下面有<b>病历备注栏</b>，随手记一句，下次复诊前能翻出来；点<b>写病历</b>可写正式病历（初诊 SOAP / 复诊），舌诊脉诊辨证取穴都是下拉勾选；</li>
+          <li>每条预约下面显示病人四份表（问诊表、治疗同意、隐私同意、收费授权）填了没有，填了的点一下能看原文；</li>
           <li>临时关店、休假时可整段封掉时段，病人端自动变灰；</li>
           <li>给订通讯的病人群发邮件，先演练看人数，确认后再正式发送；</li>
           <li>收费、保险直付、正式病历不走这里，维持现在的做法不变。</li>
@@ -276,6 +308,35 @@
         Harmony TCM Wellness · London: 279 Wharncliffe Rd N #220 · Goderich: 62A West St<br />
         仅限诊所内部使用，请勿把管理口令告诉他人。
       </footer>
+    </div>
+
+    <!-- v7：病历编辑器 -->
+    <div class="modal-backdrop" id="note-modal">
+      <div class="modal note-modal" role="dialog" aria-modal="true" aria-labelledby="note-title">
+        <h2 id="note-title">写病历</h2>
+        <p id="note-sub"></p>
+        <div class="type-toggle" id="note-type-toggle">
+          <button type="button" data-type="initial">初诊 · SOAP</button>
+          <button type="button" data-type="follow">复诊记录</button>
+        </div>
+        <div id="note-form"></div>
+        <p class="err" id="note-err"></p>
+        <p class="ok-note" id="note-ok">已保存 ✓</p>
+        <div style="display:flex;gap:10px;margin-top:14px;">
+          <button type="button" class="submit-btn" id="note-save" style="flex:1;">保存病历</button>
+          <button type="button" class="day-btn" id="note-close" style="padding:12px 18px;">关闭</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- v7：病人表单查看 -->
+    <div class="modal-backdrop" id="form-view-modal">
+      <div class="modal note-modal" role="dialog" aria-modal="true" aria-labelledby="form-view-title">
+        <h2 id="form-view-title">病人表单</h2>
+        <p id="form-view-meta"></p>
+        <div id="form-view-body" style="font-size:14.5px;"></div>
+        <div style="margin-top:14px;"><button type="button" class="day-btn" id="form-view-close" style="padding:12px 18px;">关闭</button></div>
+      </div>
     </div>
 
     <!-- 管理口令弹窗 -->
@@ -304,7 +365,7 @@
         var TOKEN_KEY = "clinicAdminToken";
         var CLINIC_LABEL = { London: "伦敦 London", Goderich: "Goderich" };
 
-        var state = { doctors: [], clinics: ["London", "Goderich"], bookings: [], blocks: [] };
+        var state = { doctors: [], clinics: ["London", "Goderich"], bookings: [], blocks: [], services: [], serviceCategory: {}, noteOptions: null, formTypes: [] };
         var $ = function (id) { return document.getElementById(id); };
 
         function todayToronto() {
@@ -385,6 +446,11 @@
             if (res && res.ok === true) {
               state.doctors = (res.doctors || []).filter(function (d) { return d.enabled !== false; });
               if (Array.isArray(res.clinics) && res.clinics.length) state.clinics = res.clinics;
+              state.services = res.services || [];
+              state.serviceCategory = {};
+              state.services.forEach(function (s) { state.serviceCategory[s.name] = s.category; });
+              state.noteOptions = res.noteOptions || null;
+              state.formTypes = res.formTypes || [];
             }
             fillSelects();
           }).catch(function () { fillSelects(); });
@@ -526,6 +592,31 @@
                 });
             });
             div.appendChild(ta);
+            /* v7：四份病人表单状态 + 写病历按钮 */
+            var v7row = document.createElement("div");
+            v7row.className = "v7-row";
+            var fs = document.createElement("div");
+            fs.className = "form-status";
+            [["intake", "问诊表"], ["consent-treatment", "治疗同意"], ["consent-privacy", "隐私同意"], ["policies", "收费授权"]].forEach(function (fl) {
+              var st = (b.forms && b.forms[fl[0]]) || { done: false };
+              var tag = document.createElement(st.done ? "button" : "span");
+              if (st.done) tag.type = "button";
+              tag.className = "form-tag" + (st.done ? " done" : "");
+              tag.textContent = (st.done ? "✓ " : "○ ") + fl[1];
+              if (st.done && st.formId) {
+                tag.addEventListener("click", function () { viewForm(st.formId, fl[1]); });
+              }
+              fs.appendChild(tag);
+            });
+            v7row.appendChild(fs);
+            var nb = document.createElement("button");
+            nb.type = "button";
+            nb.className = "note-btn";
+            nb.textContent = b.hasNote ? (cancelled ? "查看病历" : "编辑病历 ✓") : "写病历";
+            nb.addEventListener("click", function () { openNoteEditor(b); });
+            /* 已取消且无病历的预约不显示写病历按钮（后端也会拒绝给已取消预约新建病历） */
+            if (!cancelled || b.hasNote) v7row.appendChild(nb);
+            div.appendChild(v7row);
             list.appendChild(div);
           });
         }
@@ -587,6 +678,416 @@
             list.appendChild(div);
           });
         }
+
+        /* ---------- v7：在线病历 ---------- */
+        var noteState = { booking: null, type: "initial", draft: null };
+
+        function escHtml(s) {
+          return String(s == null ? "" : s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
+        }
+        function escAttr(s) { return escHtml(s).replace(/'/g, "&#39;"); }
+        function splitList(s) {
+          return String(s || "").split(";").map(function (x) { return x.trim(); }).filter(Boolean);
+        }
+        function splitParts(s) {
+          return String(s || "").split(" | ").map(function (x) { return x.trim(); }).filter(Boolean);
+        }
+        function takePrefixed(parts, prefix) {
+          var value = ""; var rest = [];
+          parts.forEach(function (p) { if (p.indexOf(prefix) === 0) value = p.slice(prefix.length); else rest.push(p); });
+          return { value: value, rest: rest };
+        }
+        /* 数组字段在 Sheet 里是以 "; " 连接的整串：先按 "; " 拆，再挑出带前缀的附加项 */
+        function takePrefixedList(s, prefix) {
+          var value = ""; var rest = [];
+          splitList(s).forEach(function (p) { if (p.indexOf(prefix) === 0) value = p.slice(prefix.length); else rest.push(p); });
+          return { value: value, rest: rest };
+        }
+        function readChecked(group) {
+          var out = [];
+          var els = document.querySelectorAll('#note-form input[data-group="' + group + '"]:checked');
+          els.forEach(function (el) { out.push(el.value); });
+          return out;
+        }
+        function checkGroupHtml(group, label, options, selected) {
+          var h = '<div class="field"><label>' + escHtml(label) + '</label><div class="check-grid">';
+          options.forEach(function (opt) {
+            h += '<label><input type="checkbox" data-group="' + group + '" value="' + escAttr(opt) + '"' +
+              (selected.indexOf(opt) >= 0 ? " checked" : "") + ' />' + escHtml(opt) + "</label>";
+          });
+          return h + "</div></div>";
+        }
+        function selectHtml(id, label, options, selected, emptyLabel) {
+          var h = '<div class="field"><label for="' + id + '">' + escHtml(label) + '</label><select id="' + id + '">';
+          if (emptyLabel) h += '<option value="">' + escHtml(emptyLabel) + "</option>";
+          options.forEach(function (opt) {
+            h += '<option value="' + escAttr(opt) + '"' + (opt === selected ? " selected" : "") + ">" + escHtml(opt) + "</option>";
+          });
+          return h + "</select></div>";
+        }
+        function textHtml(id, label, value, placeholder) {
+          return '<div class="field"><label for="' + id + '">' + escHtml(label) + '</label>' +
+            '<input type="text" id="' + id + '" value="' + escAttr(value || "") + '" placeholder="' + escAttr(placeholder || "") + '" /></div>';
+        }
+        function areaHtml(id, label, value, placeholder, rows) {
+          return '<div class="field"><label for="' + id + '">' + escHtml(label) + '</label>' +
+            '<textarea id="' + id + '" rows="' + (rows || 3) + '" placeholder="' + escAttr(placeholder || "") + '">' + escHtml(value || "") + "</textarea></div>";
+        }
+
+        function emptyDraft(booking) {
+          return {
+            complaint: booking ? (booking.complaint || "") : "", change: "", changeDetail: "", findings: "",
+            tongueBody: [], tongueCoating: [], sublingual: "", pulse: [], pulseNote: "",
+            pattern: [], principle: "", position: "", methods: [], pointGroup: "", points: [], pointsExtra: "",
+            side: "", retention: "", needleCount: "", gauge: "", response: "", adverse: [],
+            plan: "", progress: "", functionStatus: "", concerns: "", selfCare: [],
+            signature: booking ? (booking.doctor || "") : ""
+          };
+        }
+
+        /* 把已存病历（Sheet 里的合并字符串）解析回编辑器用的草稿结构 */
+        function noteToDraft(note, booking) {
+          var d = emptyDraft(booking);
+          var o = state.noteOptions;
+          if (!note) return d;
+          d.complaint = note.complaint || "";
+          if (note.type === "follow" && d.complaint.indexOf("变化：") === 0) {
+            var cparts = splitParts(d.complaint);
+            var first = cparts.shift() || "";
+            d.change = first.slice(3);
+            var f = takePrefixed(cparts, "本次发现：");
+            d.findings = f.value;
+            d.changeDetail = f.rest.join(" | ");
+            d.complaint = "";
+          }
+          var tp = takePrefixedList(note.tongue || "", "舌下络脉：");
+          d.sublingual = tp.value;
+          tp.rest.forEach(function (p) {
+            if (o.tongueBody.indexOf(p) >= 0) d.tongueBody.push(p);
+            else if (o.tongueCoating.indexOf(p) >= 0) d.tongueCoating.push(p);
+          });
+          var pp = takePrefixedList(note.pulse || "", "左右：");
+          d.pulseNote = pp.value;
+          d.pulse = pp.rest;
+          var pat = takePrefixedList(note.pattern || "", "治疗原则：");
+          d.principle = pat.value;
+          d.pattern = pat.rest;
+          var mm = takePrefixedList(note.methods || "", "体位：");
+          d.position = mm.value;
+          d.methods = mm.rest;
+          d.points = splitList(note.points || "");
+          d.side = note.side || ""; d.retention = note.retention || "";
+          d.needleCount = note.needleCount || ""; d.gauge = note.gauge || "";
+          d.response = note.response || ""; d.adverse = splitList(note.adverse || "");
+          d.plan = note.plan || "";
+          if (note.type === "follow") {
+            var pl = takePrefixed(splitParts(d.plan), "总体进展：");
+            d.progress = pl.value;
+            var pl2 = takePrefixed(pl.rest, "功能状态：");
+            d.functionStatus = pl2.value;
+            var pl3 = takePrefixed(pl2.rest, "仍存问题：");
+            d.concerns = pl3.value;
+            d.plan = pl3.rest.join(" | ");
+          }
+          d.selfCare = splitList(note.selfCare || "");
+          d.signature = note.signature || d.signature;
+          return d;
+        }
+
+        function treatmentBlockHtml(d) {
+          var o = state.noteOptions;
+          var h = '<div class="note-sec">治疗 Treatment</div>';
+          h += selectHtml("nf-position", "体位 Position", o.positions, d.position, "— 选择体位 —");
+          h += checkGroupHtml("methods", "治疗方法 Treatment methods", o.treatmentMethods, d.methods);
+          h += selectHtml("nf-point-group", "取穴分组（按辨证预设，可再勾选/补充）", Object.keys(o.pointGroups), d.pointGroup, "— 不用预设分组 —");
+          h += '<div class="field"><label>取穴 Points</label><div class="check-grid" id="nf-points-wrap"></div></div>';
+          h += textHtml("nf-points-extra", "补充取穴（其他穴位，用分号隔开）", d.pointsExtra, "例：太冲 (LV3, 太冲)；合谷 (LI4, 合谷)");
+          h += selectHtml("nf-side", "左右 Side", o.sides, d.side, "— 选择 —");
+          h += '<div class="two-col">' + textHtml("nf-retention", "留针时间 Retention (分钟)", d.retention, "例：20") +
+            textHtml("nf-needle-count", "针数 Needle count", d.needleCount, "例：8") + "</div>";
+          h += selectHtml("nf-gauge", "针规 Gauge", o.gauges, d.gauge, "— 选择针规 —");
+          h += selectHtml("nf-response", "针感 / 病人反应 Response", noteState.type === "follow" ? o.responseFollow : o.deqi, d.response, "— 选择 —");
+          h += checkGroupHtml("adverse", "不良反应 Adverse reactions", o.adverse, d.adverse);
+          return h;
+        }
+
+        function pointOptionsFor(d) {
+          var o = state.noteOptions;
+          var list = [];
+          var groupPts = (d.pointGroup && o.pointGroups[d.pointGroup]) || [];
+          groupPts.concat(d.points || []).forEach(function (p) { if (list.indexOf(p) < 0) list.push(p); });
+          return list;
+        }
+        function refreshPoints() {
+          var wrap = $("nf-points-wrap");
+          if (!wrap) return;
+          var d = noteState.draft;
+          /* 只有在取穴格里已有复选框时才从页面读回已勾选项；
+             首次渲染时格子是空的，读回会清空已存的取穴，必须保留草稿里的值 */
+          if (wrap.querySelectorAll('input[data-group="points"]').length) {
+            d.points = readChecked("points");
+          }
+          var h = "";
+          pointOptionsFor(d).forEach(function (opt) {
+            h += '<label><input type="checkbox" data-group="points" value="' + escAttr(opt) + '"' +
+              (d.points.indexOf(opt) >= 0 ? " checked" : "") + ' />' + escHtml(opt) + "</label>";
+          });
+          wrap.innerHTML = h;
+        }
+
+        function renderNoteForm() {
+          var d = noteState.draft;
+          var o = state.noteOptions;
+          var toggles = document.querySelectorAll("#note-type-toggle button");
+          toggles.forEach(function (btn) { btn.classList.toggle("on", btn.dataset.type === noteState.type); });
+          var h = "";
+          if (noteState.type === "initial") {
+            h += '<div class="note-sec">S · 主诉 Subjective</div>';
+            h += areaHtml("nf-complaint", "主诉 Chief complaint", d.complaint, "病人主诉…", 3);
+            h += '<div class="note-sec">O · 四诊 Objective</div>';
+            h += checkGroupHtml("tongueBody", "舌体 Tongue body", o.tongueBody, d.tongueBody);
+            h += checkGroupHtml("tongueCoating", "舌苔 Tongue coating", o.tongueCoating, d.tongueCoating);
+            h += selectHtml("nf-sublingual", "舌下络脉 Sublingual veins", o.sublingualVeins, d.sublingual, "— 选择 —");
+            h += checkGroupHtml("pulse", "脉象 Pulse", o.pulse, d.pulse);
+            h += textHtml("nf-pulse-note", "脉诊左右（寸关尺）", d.pulseNote, "例：左寸浮、右关弦");
+            h += '<div class="note-sec">A · 辨证 Assessment</div>';
+            h += checkGroupHtml("pattern", "辨证 Pattern differentiation", o.pattern, d.pattern);
+            h += selectHtml("nf-principle", "治疗原则 Treatment principle", o.treatmentPrinciples, d.principle, "— 选择 —");
+            h += treatmentBlockHtml(d);
+            h += '<div class="note-sec">P · 治疗计划 Plan</div>';
+            h += areaHtml("nf-plan", "治疗计划 Treatment plan", d.plan, "例：每周 2 次，共 4 周；复诊时评估…", 3);
+          } else {
+            h += '<div class="note-sec">复诊情况 Follow-up</div>';
+            h += selectHtml("nf-change", "与上次相比 Change since last visit", o.changeOptions, d.change, "— 选择 —");
+            h += areaHtml("nf-change-detail", "变化详情 Details", d.changeDetail, "症状变化、新增问题…", 3);
+            h += '<div class="note-sec">本次四诊 Objective today</div>';
+            h += checkGroupHtml("tongueBody", "舌体 Tongue body", o.tongueBody, d.tongueBody);
+            h += checkGroupHtml("tongueCoating", "舌苔 Tongue coating", o.tongueCoating, d.tongueCoating);
+            h += selectHtml("nf-sublingual", "舌下络脉 Sublingual veins", o.sublingualVeins, d.sublingual, "— 选择 —");
+            h += checkGroupHtml("pulse", "脉象 Pulse", o.pulse, d.pulse);
+            h += textHtml("nf-pulse-note", "脉诊左右（寸关尺）", d.pulseNote, "例：左寸浮、右关弦");
+            h += areaHtml("nf-findings", "本次发现 New findings", d.findings, "本次检查的新发现…", 2);
+            h += treatmentBlockHtml(d);
+            h += '<div class="note-sec">辨证与进展 Assessment</div>';
+            h += checkGroupHtml("pattern", "辨证 Pattern differentiation", o.patternFollow, d.pattern);
+            h += selectHtml("nf-progress", "总体进展 Overall progress", o.progressOptions, d.progress, "— 选择 —");
+            h += areaHtml("nf-function", "功能状态 Functional status", d.functionStatus, "活动、睡眠、工作等…", 2);
+            h += areaHtml("nf-concerns", "仍存问题 Remaining concerns", d.concerns, "", 2);
+            h += '<div class="note-sec">治疗计划 Plan</div>';
+            h += areaHtml("nf-plan", "治疗计划 / 调整 Treatment plan & changes", d.plan, "下次治疗调整…", 3);
+          }
+          h += checkGroupHtml("selfCare", "自我护理建议 Self-care advice", o.selfCare, d.selfCare);
+          h += textHtml("nf-signature", "医师签名 Practitioner signature", d.signature, "输入姓名");
+          $("note-form").innerHTML = h;
+          var pg = $("nf-point-group");
+          if (pg) pg.addEventListener("change", function () {
+            noteState.draft.pointGroup = pg.value;
+            refreshPoints();
+          });
+          refreshPoints();
+        }
+
+        function collectDraft() {
+          var d = noteState.draft;
+          function val(id) { var el = $(id); return el ? el.value.trim() : ""; }
+          function valIf(id, cur) { var el = $(id); return el ? el.value.trim() : cur; }
+          d.complaint = valIf("nf-complaint", d.complaint);
+          d.change = valIf("nf-change", d.change);
+          d.changeDetail = valIf("nf-change-detail", d.changeDetail);
+          d.findings = valIf("nf-findings", d.findings);
+          d.tongueBody = readChecked("tongueBody");
+          d.tongueCoating = readChecked("tongueCoating");
+          d.sublingual = val("nf-sublingual");
+          d.pulse = readChecked("pulse");
+          d.pulseNote = val("nf-pulse-note");
+          d.pattern = readChecked("pattern");
+          d.principle = valIf("nf-principle", d.principle);
+          d.position = val("nf-position");
+          d.methods = readChecked("methods");
+          d.pointGroup = val("nf-point-group");
+          d.points = readChecked("points");
+          d.pointsExtra = val("nf-points-extra");
+          d.side = val("nf-side");
+          d.retention = val("nf-retention");
+          d.needleCount = val("nf-needle-count");
+          d.gauge = val("nf-gauge");
+          d.response = val("nf-response");
+          d.adverse = readChecked("adverse");
+          d.plan = val("nf-plan");
+          d.progress = valIf("nf-progress", d.progress);
+          d.functionStatus = valIf("nf-function", d.functionStatus);
+          d.concerns = valIf("nf-concerns", d.concerns);
+          d.selfCare = readChecked("selfCare");
+          d.signature = val("nf-signature");
+          return d;
+        }
+
+        function draftToSaveBody(d) {
+          var tongue = d.tongueBody.concat(d.tongueCoating);
+          if (d.sublingual) tongue.push("舌下络脉：" + d.sublingual);
+          var pulse = d.pulse.slice();
+          if (d.pulseNote) pulse.push("左右：" + d.pulseNote);
+          var pattern = d.pattern.slice();
+          if (d.principle) pattern.push("治疗原则：" + d.principle);
+          var methods = d.methods.slice();
+          if (d.position) methods.push("体位：" + d.position);
+          var points = d.points.slice();
+          splitList(String(d.pointsExtra || "").replace(/,/g, ";")).forEach(function (p) {
+            if (points.indexOf(p) < 0) points.push(p);
+          });
+          var complaint = d.complaint;
+          var plan = d.plan;
+          if (noteState.type === "follow") {
+            var cparts = [];
+            if (d.change) cparts.push("变化：" + d.change);
+            if (d.changeDetail) cparts.push(d.changeDetail);
+            if (d.findings) cparts.push("本次发现：" + d.findings);
+            complaint = cparts.join(" | ");
+            var pparts = [];
+            if (plan) pparts.push(plan);
+            if (d.progress) pparts.push("总体进展：" + d.progress);
+            if (d.functionStatus) pparts.push("功能状态：" + d.functionStatus);
+            if (d.concerns) pparts.push("仍存问题：" + d.concerns);
+            plan = pparts.join(" | ");
+          }
+          return {
+            action: "saveNote", adminToken: getToken(),
+            bookingId: noteState.booking.bookingId, type: noteState.type,
+            complaint: complaint, tongue: tongue, pulse: pulse, pattern: pattern,
+            methods: methods, points: points, side: d.side, retention: d.retention,
+            needleCount: d.needleCount, gauge: d.gauge, response: d.response,
+            adverse: d.adverse, plan: plan, selfCare: d.selfCare, signature: d.signature
+          };
+        }
+
+        function openNoteEditor(b) {
+          if (!state.noteOptions) {
+            showError("病历选项还没加载出来（后端还是旧版），请先部署 v7 后端。");
+            return;
+          }
+          noteState.booking = b;
+          var cat = state.serviceCategory[b.type] || "follow";
+          noteState.type = cat === "initial" ? "initial" : "follow";
+          $("note-sub").textContent = (b.name || "") + " · " + (CLINIC_LABEL[b.clinic] || b.clinic || "") +
+            " · " + (b.date || "") + " " + (b.start || "") + " · " + (b.type || "");
+          $("note-err").classList.remove("show");
+          $("note-ok").classList.remove("show");
+          $("note-title").textContent = "写病历";
+          $("note-form").innerHTML = '<p style="font-size:14px;color:var(--ink-soft);">正在加载病历…</p>';
+          $("note-modal").classList.add("show");
+          apiGet("getNote", { bookingId: b.bookingId, adminToken: getToken() }).then(function (res) {
+            if (!res || res.ok !== true) {
+              handleAdminError(res, "病历加载失败");
+              $("note-modal").classList.remove("show");
+              return;
+            }
+            var note = res.note || null;
+            if (note && note.type) noteState.type = note.type;
+            noteState.draft = noteToDraft(note, b);
+            $("note-title").textContent = note ? "编辑病历" : "写病历";
+            renderNoteForm();
+          }).catch(function () {
+            showError("网络异常，病历没能加载出来，请重试。");
+            $("note-modal").classList.remove("show");
+          });
+        }
+
+        document.querySelectorAll("#note-type-toggle button").forEach(function (btn) {
+          btn.addEventListener("click", function () {
+            if (noteState.type === btn.dataset.type) return;
+            collectDraft();
+            noteState.type = btn.dataset.type;
+            renderNoteForm();
+          });
+        });
+        $("note-save").addEventListener("click", function () {
+          var d = collectDraft();
+          var btn = $("note-save");
+          btn.disabled = true;
+          $("note-err").classList.remove("show");
+          $("note-ok").classList.remove("show");
+          apiPost(draftToSaveBody(d)).then(function (res) {
+            btn.disabled = false;
+            if (!res || res.ok !== true) {
+              handleAdminError(res, "病历保存失败");
+              $("note-err").textContent = "保存失败" + (res && res.error ? "：" + res.error : "，请重试");
+              $("note-err").classList.add("show");
+              return;
+            }
+            $("note-ok").classList.add("show");
+            $("note-title").textContent = "编辑病历";
+            loadAdmin();
+          }).catch(function () {
+            btn.disabled = false;
+            $("note-err").textContent = "网络异常，保存没有成功，请再试一次。";
+            $("note-err").classList.add("show");
+          });
+        });
+        $("note-close").addEventListener("click", function () { $("note-modal").classList.remove("show"); });
+
+        /* ---------- v7：病人表单查看 ---------- */
+        var FORM_SHORT_LABEL = {
+          intake: "问诊表", "consent-treatment": "治疗同意书",
+          "consent-privacy": "隐私同意书", policies: "收费授权"
+        };
+        var FIELD_LABELS = {
+          fullName: "Full name", dob: "Date of birth", address: "Address", city: "City", postalCode: "Postal code",
+          cellPhone: "Cell phone", homePhone: "Home phone", email: "Email", occupation: "Occupation",
+          gender: "Gender", genderOther: "Gender (other)", maritalStatus: "Marital status",
+          emergencyName: "Emergency contact name", emergencyRelation: "Relationship", emergencyPhone: "Emergency contact phone",
+          physicianName: "Family physician", physicianPhone: "Physician phone",
+          referralSource: "How did you hear about us", referralOther: "Referral source (other)", referredBy: "Referred by",
+          generalHealth: "General health", chiefComplaint: "Chief complaint", reasonForVisit: "Reason for visit",
+          treatedBefore: "Treated for this reason before", goals: "Treatment goals",
+          medications: "Current medications", allergies: "Allergies", surgeries: "Surgeries / serious accidents",
+          conditions: "Health conditions", conditionsOther: "Other conditions",
+          pregnant: "Pregnant or possibly pregnant", menopause: "Menopause status", menstruation: "Menstruation",
+          children: "Number of children", births: "Births",
+          familyHistory: "Family health history", anythingElse: "Anything else we should know",
+          sensitiveAreas: "Sensitive areas agreed", notAgreedAreas: "Sensitive areas NOT agreed",
+          privacyUses: "Information may be used to", privacyConfirmations: "Confirmations",
+          lockboxInfo: "Do NOT share this information", lockboxProvider: "Do NOT share with this provider",
+          paymentMethods: "Payment methods", hasBenefits: "Has extended health benefits", directBilling: "Direct billing",
+          insuranceCompany: "Insurance company", policyGroup: "Policy / group No.", memberId: "Member ID",
+          planMemberName: "Plan member name", planMemberDob: "Plan member date of birth", relationshipToMember: "Relationship to plan member",
+          cancellationUnderstood: "Cancellation policy understood"
+        };
+        function viewForm(formId, shortLabel) {
+          $("form-view-title").textContent = shortLabel || "病人表单";
+          $("form-view-meta").textContent = "正在加载…";
+          $("form-view-body").innerHTML = "";
+          $("form-view-modal").classList.add("show");
+          apiGet("getForm", { formId: formId, adminToken: getToken() }).then(function (res) {
+            if (!res || res.ok !== true) {
+              handleAdminError(res, "表单加载失败");
+              $("form-view-modal").classList.remove("show");
+              return;
+            }
+            var f = res.form;
+            var typeName = "";
+            (state.formTypes || []).forEach(function (t) { if (t.key === f.formType) typeName = t.name; });
+            $("form-view-title").textContent = (FORM_SHORT_LABEL[f.formType] || f.formType) + (typeName ? " · " + typeName : "");
+            $("form-view-meta").textContent = (f.name || "") + " · " + (f.email || "") + " · 提交 " + (f.submittedAt || "") +
+              " · 签名 " + (f.signature || "") + "（" + (f.signedAt || "") + "）";
+            var c = f.content || {};
+            var keys = Object.keys(c);
+            var h = '<dl class="form-view-dl">';
+            keys.forEach(function (k) {
+              var v = c[k];
+              if (v === "" || v === null || v === undefined) return;
+              if (Array.isArray(v) && v.length === 0) return;
+              var text = Array.isArray(v) ? v.join(", ") : String(v);
+              h += "<dt>" + escHtml(FIELD_LABELS[k] || k) + "</dt><dd>" + escHtml(text) + "</dd>";
+            });
+            h += "</dl>";
+            if (!keys.length) h = "<p style=\"color:var(--ink-soft);\">（无内容）</p>";
+            $("form-view-body").innerHTML = h;
+          }).catch(function () {
+            showError("网络异常，表单没能加载出来，请重试。");
+            $("form-view-modal").classList.remove("show");
+          });
+        }
+        $("form-view-close").addEventListener("click", function () { $("form-view-modal").classList.remove("show"); });
 
         /* ---------- block form ---------- */
         $("block-form").addEventListener("submit", function (ev) {

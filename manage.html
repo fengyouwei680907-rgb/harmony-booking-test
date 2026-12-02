@@ -156,6 +156,13 @@
           <p style="font-size:14px;color:var(--ink-soft);" id="cancelled-note" class="hidden">This booking has been cancelled. To book again, please go back to the booking page.</p>
         </div>
 
+        <div class="card hidden" id="forms-card">
+          <h2>Patient forms</h2>
+          <p style="font-size:14px;color:var(--ink-soft);margin-top:0;">Please complete your intake and consent forms before your visit. Each form only needs to be done once.</p>
+          <ul id="forms-status" style="margin:8px 0 0;padding-left:0;list-style:none;font-size:14.5px;"></ul>
+          <p style="margin-top:12px;"><a id="forms-link" href="#" target="_blank" rel="noopener">Complete my patient forms</a></p>
+        </div>
+
         <div class="card hidden" id="reschedule-card">
           <h2>Pick a new time</h2>
           <p style="font-size:14px;color:var(--ink-soft);margin-top:0;" id="reschedule-scope"></p>
@@ -264,6 +271,10 @@
             booking = res.booking;
             renderDetail();
             $("manage-view").classList.remove("hidden");
+            /* v7: patient forms status + entry (forms.html shares this page's token) */
+            $("forms-link").href = "forms.html?token=" + encodeURIComponent(token);
+            $("forms-card").classList.remove("hidden");
+            loadFormStatus();
             var cancelled = isCancelled(booking);
             if (!cancelled) {
               $("reschedule-card").classList.remove("hidden");
@@ -273,6 +284,34 @@
           }).catch(function () {
             $("loading-note").textContent = "";
             showError("Network error. Please refresh and try again, or call the clinic.");
+          });
+        }
+
+        /* v7: show the status of the four patient forms */
+        var FORM_TITLES = {
+          intake: "New Patient Intake & Health Summary",
+          "consent-treatment": "Consent to Acupuncture and Related Therapies",
+          "consent-privacy": "Consent to Collect, Use, and Disclose Personal Health Information",
+          policies: "Clinic Policies, Fees & Insurance Authorization"
+        };
+        function loadFormStatus() {
+          apiGet("formStatus", { token: token }).then(function (res) {
+            var ul = $("forms-status");
+            if (!res || res.ok !== true) {
+              ul.innerHTML = "<li>Form status could not be loaded.</li>";
+              return;
+            }
+            var order = ["intake", "consent-treatment", "consent-privacy", "policies"];
+            ul.innerHTML = "";
+            order.forEach(function (key) {
+              var st = (res.forms && res.forms[key]) || { done: false };
+              var li = document.createElement("li");
+              li.textContent = (st.done ? "✓ " : "○ ") + FORM_TITLES[key] + (st.done && st.submittedAt ? " — completed " + st.submittedAt : " — not completed");
+              if (st.done) li.style.color = "var(--accent)";
+              ul.appendChild(li);
+            });
+          }).catch(function () {
+            $("forms-status").innerHTML = "<li>Form status could not be loaded.</li>";
           });
         }
 

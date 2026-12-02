@@ -333,6 +333,7 @@
         <table class="detail-table"><tbody id="confirm-rows"></tbody></table>
         <p style="font-size:14.5px;">Need to reschedule or cancel? <a id="manage-link" href="#" target="_blank" rel="noopener">Manage my booking</a><br />
         <span style="color:var(--ink-soft);font-size:13px;">Or call the clinic.</span></p>
+        <p id="forms-line" class="hidden" style="font-size:14.5px;">Before your visit, please complete your <a id="forms-link" href="#" target="_blank" rel="noopener">patient forms (intake &amp; consent)</a> — each form only needs to be done once.</p>
 
         <h3 style="margin:18px 0 4px;font-size:16px;">What happens next:</h3>
         <ol class="flow-list">
@@ -340,6 +341,7 @@
           <li><b>Right away</b>, your appointment is added to the clinic calendar;</li>
           <li><b>24 hours before</b>, you get a reminder email; <b>2 hours before</b>, a text reminder;</li>
           <li>Use the link in the confirmation email to reschedule or cancel — no need to call.</li>
+          <li><b>Before your visit</b>, complete your intake and consent forms using the link above — each form only needs to be done once.</li>
         </ol>
 
         <h3 style="margin:18px 0 4px;font-size:16px;">Confirmation email you will receive</h3>
@@ -931,6 +933,15 @@
           } else {
             link.removeAttribute("href");
             link.textContent = "The manage link will be sent to your email with the confirmation";
+          }
+
+          /* v7: patient forms entry (forms.html shares the same token as manage.html) */
+          var formsUrl = "";
+          if (manageUrl) formsUrl = manageUrl.replace("manage.html", "forms.html");
+          else if (res.token) formsUrl = "forms.html?token=" + encodeURIComponent(res.token);
+          if (formsUrl) {
+            $("forms-link").href = formsUrl;
+            $("forms-line").classList.remove("hidden");
           }
 
           $("mail-patient").textContent =
