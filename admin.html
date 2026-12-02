@@ -432,8 +432,10 @@
         function loadAdmin() {
           if (!getToken()) { askToken(); return; }
           hideError();
-          /* 数据回来之前先藏起上一天的“没有预约/没有已封时段”提示，
-             只显示“正在加载…”；renderBookings/renderBlocks 会按新数据再决定显隐 */
+          /* 数据回来之前先清空上一天的列表、藏起“没有预约/没有已封时段”提示，
+             只显示“正在加载…”；renderBookings/renderBlocks 会按新数据重新填表并决定显隐 */
+          $("appt-list").innerHTML = "";
+          $("block-list").innerHTML = "";
           $("appt-empty").classList.add("hidden");
           $("block-empty").classList.add("hidden");
           $("list-note").textContent = "正在加载…";
