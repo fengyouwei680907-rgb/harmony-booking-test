@@ -363,12 +363,17 @@
 
         var slotGrid = $("slot-grid");
         var slotNote = $("slot-note");
+        /* 只渲染最新一次 slots 请求的回包：旧请求回来得晚时直接丢弃，
+           否则旧时段会在新结果到来前短暂可点。 */
+        var slotRequestSeq = 0;
         function loadSlots() {
+          var seq = ++slotRequestSeq;
           slotGrid.innerHTML = "";
           slotNote.textContent = "Checking available times…";
           apiGet("slots", {
             doctor: booking.doctor, clinic: booking.clinic, service: booking.type, date: state.dateISO
           }).then(function (res) {
+            if (seq !== slotRequestSeq) return;
             slotGrid.innerHTML = "";
             if (!res || res.ok !== true) {
               slotNote.textContent = "";
@@ -408,6 +413,7 @@
             slotNote.textContent = state.dateLabel + " — Greyed-out times are taken." +
               (anyAvailable ? "" : " This day is fully booked. Please choose another day.");
           }).catch(function () {
+            if (seq !== slotRequestSeq) return;
             slotGrid.innerHTML = "";
             slotNote.textContent = "";
             showError("Network error. Times could not be loaded. Please refresh and try again.");
@@ -451,12 +457,17 @@
                 }
                 return;
               }
+              var newLabel = state.dateLabel + " " + state.slot;
               booking.date = state.dateISO;
               booking.start = state.slot;
               booking.end = (res && res.end) || "";
               renderDetail();
               $("reschedule-ok").style.display = "block";
-              $("reschedule-ok").textContent = "✓ Rescheduled to " + state.dateLabel + " " + state.slot + ". A confirmation email has been sent to you.";
+              $("reschedule-ok").textContent = "✓ Rescheduled to " + newLabel + ". A confirmation email has been sent to you.";
+              /* 改期成功后重新拉新日期的时段，刷新 Taken 状态（旧时段不再占位） */
+              state.slot = null;
+              loadSlots();
+              updateSummary();
             })
             .catch(function () {
               rescheduleBtn.disabled = false;

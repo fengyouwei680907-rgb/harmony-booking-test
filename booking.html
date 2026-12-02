@@ -699,12 +699,17 @@
         /* ---------- step: slots ---------- */
         var slotGrid = $("slot-grid");
         var slotNote = $("slot-note");
+        /* 只渲染最新一次 slots 请求的回包：旧请求回来得晚时直接丢弃，
+           否则旧时段会在新结果到来前短暂可点。 */
+        var slotRequestSeq = 0;
         function loadSlots() {
+          var seq = ++slotRequestSeq;
           slotGrid.innerHTML = "";
           slotNote.textContent = "Checking available times…";
           apiGet("slots", {
             doctor: state.doctor, clinic: state.clinic, service: state.service, date: state.dateISO
           }).then(function (res) {
+            if (seq !== slotRequestSeq) return;
             slotGrid.innerHTML = "";
             if (!res || res.ok !== true) {
               slotNote.textContent = "";
@@ -745,6 +750,7 @@
             slotNote.textContent = info.label + " · " + state.dateLabel + " — " + serviceName() + " (" + serviceDisplay() + ")." +
               (anyAvailable ? " Greyed-out times are taken." : " This day is fully booked. Please choose another day.");
           }).catch(function () {
+            if (seq !== slotRequestSeq) return;
             slotGrid.innerHTML = "";
             slotNote.textContent = "";
             showError("Network error. Times could not be loaded. Please refresh and try again.");

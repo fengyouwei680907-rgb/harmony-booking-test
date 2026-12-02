@@ -432,6 +432,10 @@
         function loadAdmin() {
           if (!getToken()) { askToken(); return; }
           hideError();
+          /* 数据回来之前先藏起上一天的“没有预约/没有已封时段”提示，
+             只显示“正在加载…”；renderBookings/renderBlocks 会按新数据再决定显隐 */
+          $("appt-empty").classList.add("hidden");
+          $("block-empty").classList.add("hidden");
           $("list-note").textContent = "正在加载…";
           apiGet("admin", {
             date: $("admin-date").value,
