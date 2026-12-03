@@ -165,6 +165,16 @@
       .promo-msg.ok { color: var(--accent); }
       .promo-msg.bad { color: var(--danger); }
 
+      /* v11：预约前知情同意（正文浓缩自 04 号知情同意书） */
+      .consent-box {
+        max-height: 180px; overflow-y: auto;
+        border: 1.5px solid var(--line); border-radius: 10px;
+        background: var(--surface-2); padding: 12px 14px;
+        font-size: 14px; line-height: 1.55;
+      }
+      .consent-box p { margin: 0 0 8px; }
+      .consent-box p:last-child { margin-bottom: 0; }
+
       .submit-btn {
         width: 100%; padding: 14px; border: none; border-radius: var(--radius);
         background: var(--accent); color: var(--accent-ink);
@@ -319,6 +329,27 @@
                 <button type="button" class="ghost-btn" id="promo-apply">Apply</button>
               </div>
               <p class="promo-msg" id="promo-msg" aria-live="polite"></p>
+            </div>
+            <!-- v11：预约前知情同意（正文浓缩自 04 号知情同意书；正式签字同意书仍在 forms.html，约后照常填） -->
+            <div class="field" id="consent-field">
+              <label>Informed Consent *</label>
+              <div class="consent-box" id="consent-box" tabindex="0">
+                <p><b>Informed Consent — Acupuncture Treatment</b></p>
+                <p>Please read before booking. You will also be asked to complete and sign the full consent form in your patient forms before your visit.</p>
+                <p><b>What the treatment involves.</b> Acupuncture uses sterile, single-use needles placed at specific points on the body. Depending on your condition, treatment may also include electro-acupuncture (a mild electric current through the needles), ear acupuncture, cupping, moxibustion (warming therapy), and TuiNa (therapeutic massage). Treatment may require touching parts of your body or removing some clothing; you may ask for a drape or a support person at any time. Your practitioner is Youwei Feng, a Registered Acupuncturist (R.Ac.) registered with the College of Traditional Chinese Medicine Practitioners and Acupuncturists of Ontario (CTCMPAO). Your practitioner is not a medical doctor and does not diagnose or treat Western medical diseases.</p>
+                <p><b>Possible benefits.</b> Acupuncture may help relieve pain, tension, stress, and anxiety, and may help improve sleep, mood, mobility, and quality of life. Benefits vary from person to person, and more than one session is often needed.</p>
+                <p><b>Common risks (usually mild).</b> Soreness or pain where the needle is placed; bruising; minor bleeding; feeling light-headed or fainting, especially at the first visit; skin irritation, redness, or mild burns from moxibustion or cupping. Cupping may leave round marks on the skin that usually fade within a few days.</p>
+                <p><b>Rare but serious risks.</b> Infection; nerve injury; and very rarely, puncture of an organ (for example, the lung). Sterile, single-use needles and safe technique are used to keep these risks very low. Please tell your practitioner right away if you feel unwell during or after treatment. Please also tell your practitioner if you have HIV, tuberculosis (TB), hepatitis, or any other infectious disease.</p>
+                <p><b>No guarantee.</b> No result can be guaranteed. Some people feel better right away; others improve gradually. Symptoms may feel worse before they feel better.</p>
+                <p><b>Fees and cancellation.</b> You pay at the clinic. OHIP does not cover acupuncture; your extended health benefits may cover it, and direct billing is available. If you need to change or cancel, please give at least 24 hours' notice. Cancellations or missed appointments within 24 hours may be charged 50% of the appointment fee.</p>
+                <p><b>Privacy.</b> Your information is kept confidential and protected under Ontario's Personal Health Information Protection Act (PHIPA). It may be shared within your care team when needed for your care, and will not be disclosed to anyone else without your consent, except as required by law.</p>
+                <p><b>Voluntary.</b> You agree of your own free will. You may withdraw your consent at any time, including during treatment, and your care will not be affected.</p>
+              </div>
+              <label class="check-item" for="f-consent" style="margin-top:8px;">
+                <input type="checkbox" id="f-consent" />
+                <span>I have read the informed consent and I agree to acupuncture treatment</span>
+              </label>
+              <div class="err" id="e-consent">Please read the informed consent and check the box to continue</div>
             </div>
             <p class="summary-line" id="summary-line">Please choose a date and time above</p>
             <button type="submit" class="submit-btn" id="submit-btn" disabled>Confirm booking</button>
@@ -834,12 +865,14 @@
             summary.innerHTML = "Selected: <b>" + state.doctor + "</b> · <b>" + info.label + "</b> · <b>" +
               serviceName() + " (" + serviceDisplay() + ") · $" + price +
               (state.promo ? " (10% off)" : "") + "</b> · <b>" + state.dateLabel + " " + state.slot + "</b>";
-            submitBtn.disabled = false;
+            /* v11：须勾选知情同意，确认按钮才可点。 */
+            submitBtn.disabled = !$("f-consent").checked;
           } else {
             summary.textContent = "Please choose a date and time above";
             submitBtn.disabled = true;
           }
         }
+        $("f-consent").addEventListener("change", updateSummary);
 
         /* ---------- submit: POST book ---------- */
         var form = $("book-form");
@@ -858,6 +891,8 @@
           check("e-name", name.length > 0);
           check("e-phone", phone.replace(/\D/g, "").length >= 7);
           check("e-email", /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email));
+          /* v11：预约前须勾选知情同意（按钮平时已置灰，这里是兜底校验）。 */
+          check("e-consent", $("f-consent").checked);
           if (!ok || !state.slot) return;
 
           submitBtn.disabled = true;
@@ -866,7 +901,8 @@
             action: "book",
             doctor: state.doctor, clinic: state.clinic, service: state.service,
             date: state.dateISO, start: state.slot,
-            name: name, phone: phone, email: email, complaint: complaint
+            name: name, phone: phone, email: email, complaint: complaint,
+            consentAgreed: true
           };
           /* 只有验证通过的优惠码才随单提交；没码、没验证、验证失败都不传。 */
           if (state.promo) bookBody.promoCode = state.promo.code;
@@ -880,6 +916,12 @@
                 state.slot = null;
                 loadSlots();
                 updateSummary();
+              } else if (err === "consent_required") {
+                showError("Please read the informed consent and check the box to continue.");
+              } else if (err === "online_booking_blocked") {
+                showError("Online booking is not available for this account. Please contact the clinic to book.");
+              } else if (err === "prepayment_required") {
+                showError("A prepayment is required before booking online. Please contact the clinic.");
               } else if (err === "invalid_format" || err === "expired" || err === "not_yet_valid") {
                 clearPromo();
                 showError(promoErrorText(err));

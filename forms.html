@@ -122,6 +122,9 @@
       .sig-box { border-top: 1px solid var(--line); margin-top: 18px; padding-top: 12px; }
       .sig-box .adopt { display: flex; align-items: flex-start; gap: 8px; font-weight: 400; font-size: 14px; margin: 10px 0 0; }
       .sig-box .adopt input { width: auto; min-height: 0; margin-top: 4px; }
+      .auth-box { border: 2px solid var(--accent); background: var(--accent-soft); border-radius: var(--radius); padding: 12px 14px; margin: 6px 0 14px; }
+      .auth-box label { display: flex; align-items: flex-start; gap: 8px; font-weight: 400; font-size: 14.5px; margin: 0; }
+      .auth-box input { width: auto; min-height: 0; margin-top: 4px; flex-shrink: 0; }
       .status-list { margin: 8px 0 0; padding-left: 0; list-style: none; font-size: 14.5px; }
       .status-list li { margin-bottom: 4px; }
       .status-list .done { color: var(--accent); font-weight: 700; }
@@ -166,12 +169,13 @@
 
         var BACKEND_URL = "https://script.google.com/macros/s/AKfycbxiPF62d6hK5-AaR4V6MIplkgeOIGWd7mfRoe1Po_zZndhgjKqMMliJACjB7sVa7cqPCQ/exec";
 
-        var FORM_ORDER = ["intake", "consent-treatment", "consent-privacy", "policies"];
+        var FORM_ORDER = ["intake", "consent-treatment", "consent-privacy", "policies", "insurance"];
         var FORM_TITLES = {
           intake: "New Patient Intake & Health Summary",
           "consent-treatment": "Consent to Acupuncture and Related Therapies",
           "consent-privacy": "Consent to Collect, Use, and Disclose Personal Health Information",
-          policies: "Clinic Policies, Fees & Insurance Authorization"
+          policies: "Clinic Policies, Fees & Insurance Authorization",
+          insurance: "Insurance Information & Authorization"
         };
 
         var state = { token: "", booking: null, formOptions: null, forms: {}, built: {}, savedContent: {} };
@@ -368,7 +372,7 @@
           h += checkHtml("paymentMethods", "How will you pay (select all that apply)", o.paymentMethods, []);
           h += infoHtml("Please note: credit cards will no longer be accepted starting February 1, 2027.");
           h += secHtml("3. Cancellation Policy");
-          h += infoHtml("Please give at least 24 hours' notice to change or cancel an appointment. If you miss an appointment or cancel with less than 24 hours' notice, a missed appointment fee of $80 will be charged.");
+          h += infoHtml("Please give at least 24 hours' notice to change or cancel an appointment. If you miss an appointment or cancel with less than 24 hours' notice, a fee of 50% of the appointment fee will be charged. Emergencies and illness are exempt — please let us know as soon as you can.");
           h += checkHtml("cancellationUnderstood", "Cancellation policy", ["I understand the cancellation policy."], []);
           h += secHtml("4. Insurance & Direct Billing Authorization");
           h += '<div class="two-col">' + radioHtml("hasBenefits", "Do you have extended health benefits?", ["Yes", "No"], "") +
@@ -386,11 +390,33 @@
           return h;
         }
 
+        /* v8: content follows 07 docx structure (Insurance Information & Authorization) */
+        function insuranceHtml(o) {
+          var h = "";
+          h += infoHtml("Please complete this form so the clinic can verify your insurance coverage and bill your insurer directly. It only needs to be completed once — next time you book, the clinic will already have it on file.");
+          h += secHtml("1. Your Insurance");
+          h += '<div class="two-col">' + textHtml("insuranceCompany", "Insurance company *", "", "") +
+            textHtml("memberNumber", "Member / Policy number *", "", "") + "</div>";
+          h += textHtml("groupNumber", "Group number (if any)", "", "");
+          h += secHtml("2. Policyholder (if not the patient)");
+          h += infoHtml("If the insurance policy is under someone else's name, please tell us who the policyholder is. Otherwise, leave this section blank.");
+          h += '<div class="two-col">' + textHtml("policyholderName", "Policyholder full name", "", "") +
+            selectHtml("policyholderRelationship", "Relationship to the patient",
+              (o.policyholderRelationship || ["Spouse", "Parent", "Child", "Other"]), "", "— Select —") + "</div>";
+          h += textHtml("policyholderDob", "Policyholder date of birth", "", "", "date");
+          h += secHtml("3. Authorization");
+          h += '<div class="auth-box"><label><input type="checkbox" data-field="authorization" value="authorized" />' +
+            "<span>I authorize Harmony TCM Wellness (Youwei Feng Acupuncture &amp; TCM Clinic) to act on my behalf with my insurer: to verify my coverage, submit claims for my treatments, receive benefit payments directly, and share the information needed for those claims. I understand I remain responsible for any amount my insurer does not pay.</span></label></div>";
+          h += infoHtml("Fields marked * are required.");
+          return h;
+        }
+
         var FORM_BUILDERS = {
           intake: intakeHtml,
           "consent-treatment": consentTreatmentHtml,
           "consent-privacy": consentPrivacyHtml,
-          policies: policiesHtml
+          policies: policiesHtml,
+          insurance: insuranceHtml
         };
 
         /* ---------- collect / prefill ---------- */
@@ -518,6 +544,28 @@
             errEl.textContent = "Please tick “I adopt the above as my signature”.";
             errEl.classList.add("show");
             return;
+          }
+          /* v8: insurance required fields (insurance company, member / policy number, authorization) */
+          if (key === "insurance") {
+            var card = $("card-" + key);
+            var comp = card.querySelector('[data-field="insuranceCompany"]');
+            var mem = card.querySelector('[data-field="memberNumber"]');
+            var auth = card.querySelector('[data-field="authorization"]');
+            if (!comp || !comp.value.trim()) {
+              errEl.textContent = "Please enter your insurance company.";
+              errEl.classList.add("show");
+              return;
+            }
+            if (!mem || !mem.value.trim()) {
+              errEl.textContent = "Please enter your member / policy number.";
+              errEl.classList.add("show");
+              return;
+            }
+            if (!auth || !auth.checked) {
+              errEl.textContent = "Please tick the authorization box to authorize the clinic to deal with your insurer.";
+              errEl.classList.add("show");
+              return;
+            }
           }
           var btn = $("submit-" + key);
           btn.disabled = true;
